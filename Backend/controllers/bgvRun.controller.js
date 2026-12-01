@@ -176,6 +176,10 @@ const createBgvRun = async (req, res) => {
       startedAt: new Date(),
     });
 
+    if (candidate.documentVersion || (candidate.idDocumentUrl && candidate.selfieUrl)) {
+      bgvRun.documentVerification = await require("../services/documentVerification.service").verifyCandidate(candidate._id, reviewer(req));
+      await bgvRun.save();
+    }
     candidate.verificationStatus = "SEARCHING";
     await candidate.save();
 

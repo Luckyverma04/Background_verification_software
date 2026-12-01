@@ -9,11 +9,12 @@ const {
 } = require("../utils/http");
 
 // Never taken from the request body.
-const PROTECTED_FIELDS = ["_id", "__v", "createdAt", "updatedAt"];
+const PROTECTED_FIELDS = ["_id", "__v", "createdAt", "updatedAt", "faceVerification", "documentVersion", "documentImages", "documentGoogleOwner", "documentVerification"];
 
 const stripProtected = (body = {}) => {
   const data = { ...body };
   PROTECTED_FIELDS.forEach((field) => delete data[field]);
+  Object.keys(data).filter(field => field.startsWith("$") || field.includes(".")).forEach(field => delete data[field]);
   return data;
 };
 
@@ -71,9 +72,16 @@ const getAllCandidates = async (req, res) => {
       maxLimit: 500,
     });
 
+    const filter = {};
+    const query = String(req.query.q || "").trim().slice(0, 200);
+    if (query) {
+      const literal = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = ["fullName", "email", "phone", "idNumber", "currentCompany", "currentJobTitle"].map(field => ({ [field]: new RegExp(literal, "i") }));
+    }
+    if (req.query.faceStatus) filter["faceVerification.status"] = String(req.query.faceStatus);
     const [candidates, total] = await Promise.all([
-      Candidate.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
-      Candidate.countDocuments(),
+      Candidate.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit),
+      Candidate.countDocuments(filter),
     ]);
 
     res.status(200).json({

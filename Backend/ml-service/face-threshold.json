@@ -1,0 +1,2453 @@
+{
+  "threshold": 0.6990867257118225,
+  "target_far": 0.01,
+  "provenance": {
+    "synthetic_augmentations": true,
+    "identity_validated": true,
+    "source_count": 50,
+    "subjects": {
+      "CAL_001": "PERSON_001",
+      "CAL_002": "PERSON_002",
+      "CAL_003": "PERSON_003",
+      "CAL_004": "PERSON_004",
+      "CAL_005": "PERSON_005",
+      "CAL_006": "PERSON_006",
+      "CAL_007": "PERSON_007",
+      "CAL_008": "PERSON_008",
+      "CAL_009": "PERSON_009",
+      "CAL_010": "PERSON_010",
+      "CAL_011": "PERSON_011",
+      "CAL_012": "PERSON_012",
+      "CAL_013": "PERSON_013",
+      "CAL_014": "PERSON_014",
+      "CAL_015": "PERSON_015",
+      "CAL_016": "PERSON_016",
+      "CAL_017": "PERSON_017",
+      "CAL_018": "PERSON_018",
+      "CAL_019": "PERSON_019",
+      "CAL_020": "PERSON_020",
+      "CAL_021": "PERSON_021",
+      "CAL_022": "PERSON_022",
+      "TST_001": "PERSON_023",
+      "TST_002": "PERSON_024",
+      "TST_003": "PERSON_025",
+      "TST_004": "PERSON_026",
+      "TST_005": "PERSON_027",
+      "TST_006": "PERSON_028",
+      "TST_007": "PERSON_029",
+      "TST_008": "PERSON_030",
+      "TST_009": "PERSON_031",
+      "TST_010": "PERSON_032",
+      "TST_011": "PERSON_033",
+      "TST_012": "PERSON_034",
+      "TST_013": "PERSON_035",
+      "TST_014": "PERSON_036",
+      "TST_015": "PERSON_037",
+      "TST_016": "PERSON_038",
+      "TST_017": "PERSON_039",
+      "TST_018": "PERSON_040",
+      "TST_019": "PERSON_041",
+      "TST_020": "PERSON_042",
+      "TST_021": "PERSON_043",
+      "TST_022": "PERSON_044",
+      "TST_023": "PERSON_045",
+      "TST_024": "PERSON_046",
+      "TST_025": "PERSON_047",
+      "TST_026": "PERSON_048",
+      "TST_027": "PERSON_049",
+      "TST_028": "PERSON_050"
+    },
+    "source": "LFW sample photographs",
+    "limitation": "Augmented public face photographs. Government ID and live-capture accuracy remain unvalidated."
+  },
+  "production_validated": false,
+  "calibration": {
+    "pairs": 98,
+    "usable": 48,
+    "unusable": 50,
+    "unusable_rate": 0.5102040816326531,
+    "false_accepts": 0,
+    "impostor_usable": 29,
+    "false_rejects": 0,
+    "genuine_usable": 19,
+    "FAR": 0.0,
+    "FRR": 0.0
+  },
+  "test": {
+    "pairs": 81,
+    "usable": 41,
+    "unusable": 40,
+    "unusable_rate": 0.49382716049382713,
+    "false_accepts": 0,
+    "impostor_usable": 20,
+    "false_rejects": 0,
+    "genuine_usable": 21,
+    "FAR": 0.0,
+    "FRR": 0.0
+  },
+  "by_condition": {
+    "calibration": {
+      "angle_shift": {
+        "pairs": 12,
+        "usable": 10,
+        "unusable": 2,
+        "unusable_rate": 0.16666666666666666,
+        "false_accepts": 0,
+        "impostor_usable": 6,
+        "false_rejects": 0,
+        "genuine_usable": 4,
+        "FAR": 0.0,
+        "FRR": 0.0
+      },
+      "clean": {
+        "pairs": 13,
+        "usable": 10,
+        "unusable": 3,
+        "unusable_rate": 0.23076923076923078,
+        "false_accepts": 0,
+        "impostor_usable": 6,
+        "false_rejects": 0,
+        "genuine_usable": 4,
+        "FAR": 0.0,
+        "FRR": 0.0
+      },
+      "corrupt": {
+        "pairs": 12,
+        "usable": 0,
+        "unusable": 12,
+        "unusable_rate": 1.0,
+        "false_accepts": 0,
+        "impostor_usable": 0,
+        "false_rejects": 0,
+        "genuine_usable": 0,
+        "FAR": null,
+        "FRR": null
+      },
+      "glare": {
+        "pairs": 12,
+        "usable": 9,
+        "unusable": 3,
+        "unusable_rate": 0.25,
+        "false_accepts": 0,
+        "impostor_usable": 5,
+        "false_rejects": 0,
+        "genuine_usable": 4,
+        "FAR": 0.0,
+        "FRR": 0.0
+      },
+      "lighting_diff": {
+        "pairs": 12,
+        "usable": 10,
+        "unusable": 2,
+        "unusable_rate": 0.16666666666666666,
+        "false_accepts": 0,
+        "impostor_usable": 6,
+        "false_rejects": 0,
+        "genuine_usable": 4,
+        "FAR": 0.0,
+        "FRR": 0.0
+      },
+      "low_res_id": {
+        "pairs": 13,
+        "usable": 9,
+        "unusable": 4,
+        "unusable_rate": 0.3076923076923077,
+        "false_accepts": 0,
+        "impostor_usable": 6,
+        "false_rejects": 0,
+        "genuine_usable": 3,
+        "FAR": 0.0,
+        "FRR": 0.0
+      },
+      "multi_face": {
+        "pairs": 12,
+        "usable": 0,
+        "unusable": 12,
+        "unusable_rate": 1.0,
+        "false_accepts": 0,
+        "impostor_usable": 0,
+        "false_rejects": 0,
+        "genuine_usable": 0,
+        "FAR": null,
+        "FRR": null
+      },
+      "no_face": {
+        "pairs": 12,
+        "usable": 0,
+        "unusable": 12,
+        "unusable_rate": 1.0,
+        "false_accepts": 0,
+        "impostor_usable": 0,
+        "false_rejects": 0,
+        "genuine_usable": 0,
+        "FAR": null,
+        "FRR": null
+      }
+    },
+    "test": {
+      "angle_shift": {
+        "pairs": 10,
+        "usable": 8,
+        "unusable": 2,
+        "unusable_rate": 0.2,
+        "false_accepts": 0,
+        "impostor_usable": 3,
+        "false_rejects": 0,
+        "genuine_usable": 5,
+        "FAR": 0.0,
+        "FRR": 0.0
+      },
+      "clean": {
+        "pairs": 11,
+        "usable": 8,
+        "unusable": 3,
+        "unusable_rate": 0.2727272727272727,
+        "false_accepts": 0,
+        "impostor_usable": 5,
+        "false_rejects": 0,
+        "genuine_usable": 3,
+        "FAR": 0.0,
+        "FRR": 0.0
+      },
+      "corrupt": {
+        "pairs": 10,
+        "usable": 0,
+        "unusable": 10,
+        "unusable_rate": 1.0,
+        "false_accepts": 0,
+        "impostor_usable": 0,
+        "false_rejects": 0,
+        "genuine_usable": 0,
+        "FAR": null,
+        "FRR": null
+      },
+      "glare": {
+        "pairs": 10,
+        "usable": 8,
+        "unusable": 2,
+        "unusable_rate": 0.2,
+        "false_accepts": 0,
+        "impostor_usable": 4,
+        "false_rejects": 0,
+        "genuine_usable": 4,
+        "FAR": 0.0,
+        "FRR": 0.0
+      },
+      "lighting_diff": {
+        "pairs": 10,
+        "usable": 9,
+        "unusable": 1,
+        "unusable_rate": 0.1,
+        "false_accepts": 0,
+        "impostor_usable": 4,
+        "false_rejects": 0,
+        "genuine_usable": 5,
+        "FAR": 0.0,
+        "FRR": 0.0
+      },
+      "low_res_id": {
+        "pairs": 10,
+        "usable": 8,
+        "unusable": 2,
+        "unusable_rate": 0.2,
+        "false_accepts": 0,
+        "impostor_usable": 4,
+        "false_rejects": 0,
+        "genuine_usable": 4,
+        "FAR": 0.0,
+        "FRR": 0.0
+      },
+      "multi_face": {
+        "pairs": 10,
+        "usable": 0,
+        "unusable": 10,
+        "unusable_rate": 1.0,
+        "false_accepts": 0,
+        "impostor_usable": 0,
+        "false_rejects": 0,
+        "genuine_usable": 0,
+        "FAR": null,
+        "FRR": null
+      },
+      "no_face": {
+        "pairs": 10,
+        "usable": 0,
+        "unusable": 10,
+        "unusable_rate": 1.0,
+        "false_accepts": 0,
+        "impostor_usable": 0,
+        "false_rejects": 0,
+        "genuine_usable": 0,
+        "FAR": null,
+        "FRR": null
+      }
+    }
+  },
+  "pairs": [
+    {
+      "pair_id": "CAL_PAIR_001",
+      "split": "calibration",
+      "id_path": "calibration/CAL_001/id/000_clean.jpg",
+      "selfie_path": "calibration/CAL_001/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "clean",
+      "expected_outcome": "MATCH",
+      "distance": 0.20061981678009033,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_002",
+      "split": "calibration",
+      "id_path": "calibration/CAL_002/id/001_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_002/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MATCH",
+      "distance": 0.5642469227313995,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_003",
+      "split": "calibration",
+      "id_path": "calibration/CAL_003/id/002_glare.jpg",
+      "selfie_path": "calibration/CAL_003/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "glare",
+      "expected_outcome": "MATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 002_glare.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_004",
+      "split": "calibration",
+      "id_path": "calibration/CAL_004/id/003_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_004/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MATCH",
+      "distance": 0.31978321075439453,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_005",
+      "split": "calibration",
+      "id_path": "calibration/CAL_005/id/004_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_005/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MATCH",
+      "distance": 0.3003730773925781,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_006",
+      "split": "calibration",
+      "id_path": "calibration/CAL_006/id/005_no_face.jpg",
+      "selfie_path": "calibration/CAL_006/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 005_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_007",
+      "split": "calibration",
+      "id_path": "calibration/CAL_007/id/006_multi_face.jpg",
+      "selfie_path": "calibration/CAL_007/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 006_multi_face.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_008",
+      "split": "calibration",
+      "id_path": "calibration/CAL_008/id/007_corrupt.jpg",
+      "selfie_path": "calibration/CAL_008/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 007_corrupt.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_009",
+      "split": "calibration",
+      "id_path": "calibration/CAL_009/id/008_clean.jpg",
+      "selfie_path": "calibration/CAL_009/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "clean",
+      "expected_outcome": "MATCH",
+      "distance": 0.2434077262878418,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_010",
+      "split": "calibration",
+      "id_path": "calibration/CAL_010/id/009_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_010/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MATCH",
+      "distance": 0.6990867257118225,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_011",
+      "split": "calibration",
+      "id_path": "calibration/CAL_011/id/010_glare.jpg",
+      "selfie_path": "calibration/CAL_011/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "glare",
+      "expected_outcome": "MATCH",
+      "distance": 0.40496575832366943,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_012",
+      "split": "calibration",
+      "id_path": "calibration/CAL_012/id/011_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_012/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MATCH",
+      "distance": 0.6650974452495575,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_013",
+      "split": "calibration",
+      "id_path": "calibration/CAL_013/id/012_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_013/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MATCH",
+      "distance": 0.17398428916931152,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_014",
+      "split": "calibration",
+      "id_path": "calibration/CAL_014/id/013_no_face.jpg",
+      "selfie_path": "calibration/CAL_014/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 013_no_face.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_015",
+      "split": "calibration",
+      "id_path": "calibration/CAL_015/id/014_multi_face.jpg",
+      "selfie_path": "calibration/CAL_015/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 014_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_016",
+      "split": "calibration",
+      "id_path": "calibration/CAL_016/id/015_corrupt.jpg",
+      "selfie_path": "calibration/CAL_016/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 015_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_017",
+      "split": "calibration",
+      "id_path": "calibration/CAL_017/id/016_clean.jpg",
+      "selfie_path": "calibration/CAL_017/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "clean",
+      "expected_outcome": "MATCH",
+      "distance": 0.36256539821624756,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_018",
+      "split": "calibration",
+      "id_path": "calibration/CAL_018/id/017_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_018/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_019",
+      "split": "calibration",
+      "id_path": "calibration/CAL_019/id/018_glare.jpg",
+      "selfie_path": "calibration/CAL_019/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "glare",
+      "expected_outcome": "MATCH",
+      "distance": 0.47962093353271484,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_020",
+      "split": "calibration",
+      "id_path": "calibration/CAL_020/id/019_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_020/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MATCH",
+      "distance": 0.248271644115448,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_021",
+      "split": "calibration",
+      "id_path": "calibration/CAL_021/id/020_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_021/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MATCH",
+      "distance": 0.24369686841964722,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_022",
+      "split": "calibration",
+      "id_path": "calibration/CAL_022/id/021_no_face.jpg",
+      "selfie_path": "calibration/CAL_022/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 021_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_023",
+      "split": "calibration",
+      "id_path": "calibration/CAL_001/id/022_multi_face.jpg",
+      "selfie_path": "calibration/CAL_001/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 022_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_024",
+      "split": "calibration",
+      "id_path": "calibration/CAL_002/id/023_corrupt.jpg",
+      "selfie_path": "calibration/CAL_002/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 023_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_025",
+      "split": "calibration",
+      "id_path": "calibration/CAL_003/id/024_clean.jpg",
+      "selfie_path": "calibration/CAL_003/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "clean",
+      "expected_outcome": "MATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 024_clean.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_026",
+      "split": "calibration",
+      "id_path": "calibration/CAL_004/id/025_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_004/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MATCH",
+      "distance": 0.39464205503463745,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_027",
+      "split": "calibration",
+      "id_path": "calibration/CAL_005/id/026_glare.jpg",
+      "selfie_path": "calibration/CAL_005/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "glare",
+      "expected_outcome": "MATCH",
+      "distance": 0.37271714210510254,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_028",
+      "split": "calibration",
+      "id_path": "calibration/CAL_006/id/027_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_006/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MATCH",
+      "distance": 0.3439062237739563,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_029",
+      "split": "calibration",
+      "id_path": "calibration/CAL_007/id/028_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_007/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_030",
+      "split": "calibration",
+      "id_path": "calibration/CAL_008/id/029_no_face.jpg",
+      "selfie_path": "calibration/CAL_008/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 029_no_face.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_031",
+      "split": "calibration",
+      "id_path": "calibration/CAL_009/id/030_multi_face.jpg",
+      "selfie_path": "calibration/CAL_009/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 030_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_032",
+      "split": "calibration",
+      "id_path": "calibration/CAL_010/id/031_corrupt.jpg",
+      "selfie_path": "calibration/CAL_010/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 031_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_033",
+      "split": "calibration",
+      "id_path": "calibration/CAL_011/id/032_clean.jpg",
+      "selfie_path": "calibration/CAL_011/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "clean",
+      "expected_outcome": "MATCH",
+      "distance": 0.26686835289001465,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_034",
+      "split": "calibration",
+      "id_path": "calibration/CAL_012/id/033_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_012/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MATCH",
+      "distance": null,
+      "errors": [
+        "No face detected in 033_low_res_id.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_035",
+      "split": "calibration",
+      "id_path": "calibration/CAL_013/id/034_glare.jpg",
+      "selfie_path": "calibration/CAL_013/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "glare",
+      "expected_outcome": "MATCH",
+      "distance": 0.2961686849594116,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_036",
+      "split": "calibration",
+      "id_path": "calibration/CAL_014/id/035_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_014/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_037",
+      "split": "calibration",
+      "id_path": "calibration/CAL_015/id/036_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_015/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MATCH",
+      "distance": 0.48017680644989014,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_038",
+      "split": "calibration",
+      "id_path": "calibration/CAL_016/id/037_no_face.jpg",
+      "selfie_path": "calibration/CAL_016/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 037_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_039",
+      "split": "calibration",
+      "id_path": "calibration/CAL_017/id/038_multi_face.jpg",
+      "selfie_path": "calibration/CAL_017/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 038_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_040",
+      "split": "calibration",
+      "id_path": "calibration/CAL_018/id/039_corrupt.jpg",
+      "selfie_path": "calibration/CAL_018/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 039_corrupt.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_041",
+      "split": "calibration",
+      "id_path": "calibration/CAL_019/id/040_clean.jpg",
+      "selfie_path": "calibration/CAL_021/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.8945572972297668,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_042",
+      "split": "calibration",
+      "id_path": "calibration/CAL_020/id/041_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_022/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0478781089186668,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_043",
+      "split": "calibration",
+      "id_path": "calibration/CAL_021/id/042_glare.jpg",
+      "selfie_path": "calibration/CAL_001/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.7334669828414917,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_044",
+      "split": "calibration",
+      "id_path": "calibration/CAL_022/id/043_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_002/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9289906546473503,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_045",
+      "split": "calibration",
+      "id_path": "calibration/CAL_001/id/044_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_004/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.8938848525285721,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_046",
+      "split": "calibration",
+      "id_path": "calibration/CAL_002/id/045_no_face.jpg",
+      "selfie_path": "calibration/CAL_005/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 045_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_047",
+      "split": "calibration",
+      "id_path": "calibration/CAL_003/id/046_multi_face.jpg",
+      "selfie_path": "calibration/CAL_006/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 046_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_048",
+      "split": "calibration",
+      "id_path": "calibration/CAL_004/id/047_corrupt.jpg",
+      "selfie_path": "calibration/CAL_007/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 047_corrupt.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_049",
+      "split": "calibration",
+      "id_path": "calibration/CAL_005/id/048_clean.jpg",
+      "selfie_path": "calibration/CAL_008/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_050",
+      "split": "calibration",
+      "id_path": "calibration/CAL_006/id/049_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_009/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0797180160880089,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_051",
+      "split": "calibration",
+      "id_path": "calibration/CAL_007/id/050_glare.jpg",
+      "selfie_path": "calibration/CAL_010/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0104808397591114,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_052",
+      "split": "calibration",
+      "id_path": "calibration/CAL_008/id/051_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_011/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9590797573328018,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_053",
+      "split": "calibration",
+      "id_path": "calibration/CAL_009/id/052_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_012/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9597182609140873,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_054",
+      "split": "calibration",
+      "id_path": "calibration/CAL_010/id/053_no_face.jpg",
+      "selfie_path": "calibration/CAL_013/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 053_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_055",
+      "split": "calibration",
+      "id_path": "calibration/CAL_011/id/054_multi_face.jpg",
+      "selfie_path": "calibration/CAL_014/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 054_multi_face.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_056",
+      "split": "calibration",
+      "id_path": "calibration/CAL_012/id/055_corrupt.jpg",
+      "selfie_path": "calibration/CAL_015/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 055_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_057",
+      "split": "calibration",
+      "id_path": "calibration/CAL_013/id/056_clean.jpg",
+      "selfie_path": "calibration/CAL_016/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0463570430874825,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_058",
+      "split": "calibration",
+      "id_path": "calibration/CAL_014/id/057_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_017/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.808562159538269,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_059",
+      "split": "calibration",
+      "id_path": "calibration/CAL_015/id/058_glare.jpg",
+      "selfie_path": "calibration/CAL_018/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_060",
+      "split": "calibration",
+      "id_path": "calibration/CAL_016/id/059_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_019/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0789751708507538,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_061",
+      "split": "calibration",
+      "id_path": "calibration/CAL_017/id/060_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_020/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9106650650501251,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_062",
+      "split": "calibration",
+      "id_path": "calibration/CAL_018/id/061_no_face.jpg",
+      "selfie_path": "calibration/CAL_021/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 061_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_063",
+      "split": "calibration",
+      "id_path": "calibration/CAL_019/id/062_multi_face.jpg",
+      "selfie_path": "calibration/CAL_022/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 062_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_064",
+      "split": "calibration",
+      "id_path": "calibration/CAL_020/id/063_corrupt.jpg",
+      "selfie_path": "calibration/CAL_001/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 063_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_065",
+      "split": "calibration",
+      "id_path": "calibration/CAL_021/id/064_clean.jpg",
+      "selfie_path": "calibration/CAL_002/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9817474875599146,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_066",
+      "split": "calibration",
+      "id_path": "calibration/CAL_022/id/065_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_003/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_067",
+      "split": "calibration",
+      "id_path": "calibration/CAL_001/id/066_glare.jpg",
+      "selfie_path": "calibration/CAL_005/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.7649399489164352,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_068",
+      "split": "calibration",
+      "id_path": "calibration/CAL_002/id/067_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_006/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0657999143004417,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_069",
+      "split": "calibration",
+      "id_path": "calibration/CAL_003/id/068_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_007/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 068_lighting_diff.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_070",
+      "split": "calibration",
+      "id_path": "calibration/CAL_004/id/069_no_face.jpg",
+      "selfie_path": "calibration/CAL_008/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 069_no_face.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_071",
+      "split": "calibration",
+      "id_path": "calibration/CAL_005/id/070_multi_face.jpg",
+      "selfie_path": "calibration/CAL_009/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 070_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_072",
+      "split": "calibration",
+      "id_path": "calibration/CAL_006/id/071_corrupt.jpg",
+      "selfie_path": "calibration/CAL_010/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 071_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_073",
+      "split": "calibration",
+      "id_path": "calibration/CAL_007/id/072_clean.jpg",
+      "selfie_path": "calibration/CAL_011/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9803164806216955,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_074",
+      "split": "calibration",
+      "id_path": "calibration/CAL_008/id/073_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_012/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0528106354176998,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_075",
+      "split": "calibration",
+      "id_path": "calibration/CAL_009/id/074_glare.jpg",
+      "selfie_path": "calibration/CAL_013/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0047231372445822,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_076",
+      "split": "calibration",
+      "id_path": "calibration/CAL_010/id/075_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_014/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_077",
+      "split": "calibration",
+      "id_path": "calibration/CAL_011/id/076_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_015/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.815033882856369,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_078",
+      "split": "calibration",
+      "id_path": "calibration/CAL_012/id/077_no_face.jpg",
+      "selfie_path": "calibration/CAL_016/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 077_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_079",
+      "split": "calibration",
+      "id_path": "calibration/CAL_013/id/078_multi_face.jpg",
+      "selfie_path": "calibration/CAL_017/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 078_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_080",
+      "split": "calibration",
+      "id_path": "calibration/CAL_014/id/079_corrupt.jpg",
+      "selfie_path": "calibration/CAL_018/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 079_corrupt.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_081",
+      "split": "calibration",
+      "id_path": "calibration/CAL_015/id/080_clean.jpg",
+      "selfie_path": "calibration/CAL_019/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9609581902623177,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_082",
+      "split": "calibration",
+      "id_path": "calibration/CAL_016/id/081_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_020/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.8737803399562836,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_083",
+      "split": "calibration",
+      "id_path": "calibration/CAL_017/id/082_glare.jpg",
+      "selfie_path": "calibration/CAL_021/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9259309396147728,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_084",
+      "split": "calibration",
+      "id_path": "calibration/CAL_018/id/083_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_022/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9148077368736267,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_085",
+      "split": "calibration",
+      "id_path": "calibration/CAL_019/id/084_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_001/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.8856237530708313,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_086",
+      "split": "calibration",
+      "id_path": "calibration/CAL_020/id/085_no_face.jpg",
+      "selfie_path": "calibration/CAL_002/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 085_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_087",
+      "split": "calibration",
+      "id_path": "calibration/CAL_021/id/086_multi_face.jpg",
+      "selfie_path": "calibration/CAL_003/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 086_multi_face.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_088",
+      "split": "calibration",
+      "id_path": "calibration/CAL_022/id/087_corrupt.jpg",
+      "selfie_path": "calibration/CAL_004/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 087_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_089",
+      "split": "calibration",
+      "id_path": "calibration/CAL_001/id/088_clean.jpg",
+      "selfie_path": "calibration/CAL_006/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9911786708980799,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_090",
+      "split": "calibration",
+      "id_path": "calibration/CAL_002/id/089_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_007/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_091",
+      "split": "calibration",
+      "id_path": "calibration/CAL_003/id/090_glare.jpg",
+      "selfie_path": "calibration/CAL_008/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 090_glare.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_092",
+      "split": "calibration",
+      "id_path": "calibration/CAL_004/id/091_angle_shift.jpg",
+      "selfie_path": "calibration/CAL_009/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9361893385648727,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_093",
+      "split": "calibration",
+      "id_path": "calibration/CAL_005/id/092_lighting_diff.jpg",
+      "selfie_path": "calibration/CAL_010/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0315414033830166,
+      "errors": []
+    },
+    {
+      "pair_id": "CAL_PAIR_094",
+      "split": "calibration",
+      "id_path": "calibration/CAL_006/id/093_no_face.jpg",
+      "selfie_path": "calibration/CAL_011/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 093_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_095",
+      "split": "calibration",
+      "id_path": "calibration/CAL_007/id/094_multi_face.jpg",
+      "selfie_path": "calibration/CAL_012/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 094_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_096",
+      "split": "calibration",
+      "id_path": "calibration/CAL_008/id/095_corrupt.jpg",
+      "selfie_path": "calibration/CAL_013/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 095_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_097",
+      "split": "calibration",
+      "id_path": "calibration/CAL_009/id/096_clean.jpg",
+      "selfie_path": "calibration/CAL_014/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "CAL_PAIR_098",
+      "split": "calibration",
+      "id_path": "calibration/CAL_010/id/097_low_res_id.jpg",
+      "selfie_path": "calibration/CAL_015/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.7929182052612305,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_001",
+      "split": "test",
+      "id_path": "test/TST_001/id/000_clean.jpg",
+      "selfie_path": "test/TST_001/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "clean",
+      "expected_outcome": "MATCH",
+      "distance": 0.24697363376617432,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_002",
+      "split": "test",
+      "id_path": "test/TST_002/id/001_low_res_id.jpg",
+      "selfie_path": "test/TST_002/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MATCH",
+      "distance": 0.612671434879303,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_003",
+      "split": "test",
+      "id_path": "test/TST_003/id/002_glare.jpg",
+      "selfie_path": "test/TST_003/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "glare",
+      "expected_outcome": "MATCH",
+      "distance": 0.33129602670669556,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_004",
+      "split": "test",
+      "id_path": "test/TST_004/id/003_angle_shift.jpg",
+      "selfie_path": "test/TST_004/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MATCH",
+      "distance": 0.22425401210784912,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_005",
+      "split": "test",
+      "id_path": "test/TST_005/id/004_lighting_diff.jpg",
+      "selfie_path": "test/TST_005/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MATCH",
+      "distance": 0.34306931495666504,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_006",
+      "split": "test",
+      "id_path": "test/TST_006/id/005_no_face.jpg",
+      "selfie_path": "test/TST_006/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 005_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_007",
+      "split": "test",
+      "id_path": "test/TST_007/id/006_multi_face.jpg",
+      "selfie_path": "test/TST_007/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 006_multi_face.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_008",
+      "split": "test",
+      "id_path": "test/TST_008/id/007_corrupt.jpg",
+      "selfie_path": "test/TST_008/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 007_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_009",
+      "split": "test",
+      "id_path": "test/TST_009/id/008_clean.jpg",
+      "selfie_path": "test/TST_009/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "clean",
+      "expected_outcome": "MATCH",
+      "distance": 0.10466259717941284,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_010",
+      "split": "test",
+      "id_path": "test/TST_010/id/009_low_res_id.jpg",
+      "selfie_path": "test/TST_010/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MATCH",
+      "distance": null,
+      "errors": [
+        "No face detected in 009_low_res_id.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_011",
+      "split": "test",
+      "id_path": "test/TST_011/id/010_glare.jpg",
+      "selfie_path": "test/TST_011/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "glare",
+      "expected_outcome": "MATCH",
+      "distance": 0.4460843801498413,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_012",
+      "split": "test",
+      "id_path": "test/TST_012/id/011_angle_shift.jpg",
+      "selfie_path": "test/TST_012/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MATCH",
+      "distance": 0.40092629194259644,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_013",
+      "split": "test",
+      "id_path": "test/TST_013/id/012_lighting_diff.jpg",
+      "selfie_path": "test/TST_013/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MATCH",
+      "distance": 0.2859181761741638,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_014",
+      "split": "test",
+      "id_path": "test/TST_014/id/013_no_face.jpg",
+      "selfie_path": "test/TST_014/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 013_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_015",
+      "split": "test",
+      "id_path": "test/TST_015/id/014_multi_face.jpg",
+      "selfie_path": "test/TST_015/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 014_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_016",
+      "split": "test",
+      "id_path": "test/TST_016/id/015_corrupt.jpg",
+      "selfie_path": "test/TST_016/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 015_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_017",
+      "split": "test",
+      "id_path": "test/TST_017/id/016_clean.jpg",
+      "selfie_path": "test/TST_017/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "clean",
+      "expected_outcome": "MATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_018",
+      "split": "test",
+      "id_path": "test/TST_018/id/017_low_res_id.jpg",
+      "selfie_path": "test/TST_018/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MATCH",
+      "distance": 0.4633786678314209,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_019",
+      "split": "test",
+      "id_path": "test/TST_019/id/018_glare.jpg",
+      "selfie_path": "test/TST_019/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "glare",
+      "expected_outcome": "MATCH",
+      "distance": 0.2643886208534241,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_020",
+      "split": "test",
+      "id_path": "test/TST_020/id/019_angle_shift.jpg",
+      "selfie_path": "test/TST_020/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MATCH",
+      "distance": 0.44720327854156494,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_021",
+      "split": "test",
+      "id_path": "test/TST_021/id/020_lighting_diff.jpg",
+      "selfie_path": "test/TST_021/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MATCH",
+      "distance": 0.41358429193496704,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_022",
+      "split": "test",
+      "id_path": "test/TST_022/id/021_no_face.jpg",
+      "selfie_path": "test/TST_022/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 021_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_023",
+      "split": "test",
+      "id_path": "test/TST_023/id/022_multi_face.jpg",
+      "selfie_path": "test/TST_023/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 022_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_024",
+      "split": "test",
+      "id_path": "test/TST_024/id/023_corrupt.jpg",
+      "selfie_path": "test/TST_024/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 023_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_025",
+      "split": "test",
+      "id_path": "test/TST_025/id/024_clean.jpg",
+      "selfie_path": "test/TST_025/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "clean",
+      "expected_outcome": "MATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 024_clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_026",
+      "split": "test",
+      "id_path": "test/TST_026/id/025_low_res_id.jpg",
+      "selfie_path": "test/TST_026/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MATCH",
+      "distance": 0.5196377336978912,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_027",
+      "split": "test",
+      "id_path": "test/TST_027/id/026_glare.jpg",
+      "selfie_path": "test/TST_027/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "glare",
+      "expected_outcome": "MATCH",
+      "distance": 0.37133288383483887,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_028",
+      "split": "test",
+      "id_path": "test/TST_028/id/027_angle_shift.jpg",
+      "selfie_path": "test/TST_028/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MATCH",
+      "distance": 0.280468225479126,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_029",
+      "split": "test",
+      "id_path": "test/TST_001/id/028_lighting_diff.jpg",
+      "selfie_path": "test/TST_001/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MATCH",
+      "distance": 0.3003998398780823,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_030",
+      "split": "test",
+      "id_path": "test/TST_002/id/029_no_face.jpg",
+      "selfie_path": "test/TST_002/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 029_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_031",
+      "split": "test",
+      "id_path": "test/TST_003/id/030_multi_face.jpg",
+      "selfie_path": "test/TST_003/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 030_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_032",
+      "split": "test",
+      "id_path": "test/TST_004/id/031_corrupt.jpg",
+      "selfie_path": "test/TST_004/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 031_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_033",
+      "split": "test",
+      "id_path": "test/TST_005/id/032_clean.jpg",
+      "selfie_path": "test/TST_005/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "clean",
+      "expected_outcome": "MATCH",
+      "distance": 0.3425566554069519,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_034",
+      "split": "test",
+      "id_path": "test/TST_006/id/033_low_res_id.jpg",
+      "selfie_path": "test/TST_006/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MATCH",
+      "distance": 0.6280308961868286,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_035",
+      "split": "test",
+      "id_path": "test/TST_007/id/034_glare.jpg",
+      "selfie_path": "test/TST_007/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "glare",
+      "expected_outcome": "MATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_036",
+      "split": "test",
+      "id_path": "test/TST_008/id/035_angle_shift.jpg",
+      "selfie_path": "test/TST_008/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MATCH",
+      "distance": 0.3180122375488281,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_037",
+      "split": "test",
+      "id_path": "test/TST_009/id/036_lighting_diff.jpg",
+      "selfie_path": "test/TST_009/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MATCH",
+      "distance": 0.115028977394104,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_038",
+      "split": "test",
+      "id_path": "test/TST_010/id/037_no_face.jpg",
+      "selfie_path": "test/TST_010/selfie/clean.jpg",
+      "is_same_person": "true",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 037_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_039",
+      "split": "test",
+      "id_path": "test/TST_011/id/038_multi_face.jpg",
+      "selfie_path": "test/TST_013/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 038_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_040",
+      "split": "test",
+      "id_path": "test/TST_012/id/039_corrupt.jpg",
+      "selfie_path": "test/TST_014/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 039_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_041",
+      "split": "test",
+      "id_path": "test/TST_013/id/040_clean.jpg",
+      "selfie_path": "test/TST_015/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9854372832924128,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_042",
+      "split": "test",
+      "id_path": "test/TST_014/id/041_low_res_id.jpg",
+      "selfie_path": "test/TST_016/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.887343280017376,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_043",
+      "split": "test",
+      "id_path": "test/TST_015/id/042_glare.jpg",
+      "selfie_path": "test/TST_017/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_044",
+      "split": "test",
+      "id_path": "test/TST_016/id/043_angle_shift.jpg",
+      "selfie_path": "test/TST_018/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.002840954810381,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_045",
+      "split": "test",
+      "id_path": "test/TST_017/id/044_lighting_diff.jpg",
+      "selfie_path": "test/TST_019/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.820186585187912,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_046",
+      "split": "test",
+      "id_path": "test/TST_018/id/045_no_face.jpg",
+      "selfie_path": "test/TST_020/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 045_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_047",
+      "split": "test",
+      "id_path": "test/TST_019/id/046_multi_face.jpg",
+      "selfie_path": "test/TST_021/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 046_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_048",
+      "split": "test",
+      "id_path": "test/TST_020/id/047_corrupt.jpg",
+      "selfie_path": "test/TST_022/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 047_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_049",
+      "split": "test",
+      "id_path": "test/TST_021/id/048_clean.jpg",
+      "selfie_path": "test/TST_023/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0079106502234936,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_050",
+      "split": "test",
+      "id_path": "test/TST_022/id/049_low_res_id.jpg",
+      "selfie_path": "test/TST_024/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9657459706068039,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_051",
+      "split": "test",
+      "id_path": "test/TST_023/id/050_glare.jpg",
+      "selfie_path": "test/TST_025/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.880916103720665,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_052",
+      "split": "test",
+      "id_path": "test/TST_024/id/051_angle_shift.jpg",
+      "selfie_path": "test/TST_026/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 051_angle_shift.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_053",
+      "split": "test",
+      "id_path": "test/TST_025/id/052_lighting_diff.jpg",
+      "selfie_path": "test/TST_027/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 052_lighting_diff.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_054",
+      "split": "test",
+      "id_path": "test/TST_026/id/053_no_face.jpg",
+      "selfie_path": "test/TST_028/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 053_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_055",
+      "split": "test",
+      "id_path": "test/TST_027/id/054_multi_face.jpg",
+      "selfie_path": "test/TST_001/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 054_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_056",
+      "split": "test",
+      "id_path": "test/TST_028/id/055_corrupt.jpg",
+      "selfie_path": "test/TST_002/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 055_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_057",
+      "split": "test",
+      "id_path": "test/TST_001/id/056_clean.jpg",
+      "selfie_path": "test/TST_004/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.020683752372861,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_058",
+      "split": "test",
+      "id_path": "test/TST_002/id/057_low_res_id.jpg",
+      "selfie_path": "test/TST_005/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.03116518817842,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_059",
+      "split": "test",
+      "id_path": "test/TST_003/id/058_glare.jpg",
+      "selfie_path": "test/TST_006/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.7779330760240555,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_060",
+      "split": "test",
+      "id_path": "test/TST_004/id/059_angle_shift.jpg",
+      "selfie_path": "test/TST_007/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_061",
+      "split": "test",
+      "id_path": "test/TST_005/id/060_lighting_diff.jpg",
+      "selfie_path": "test/TST_008/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.8672020435333252,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_062",
+      "split": "test",
+      "id_path": "test/TST_006/id/061_no_face.jpg",
+      "selfie_path": "test/TST_009/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 061_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_063",
+      "split": "test",
+      "id_path": "test/TST_007/id/062_multi_face.jpg",
+      "selfie_path": "test/TST_010/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 062_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_064",
+      "split": "test",
+      "id_path": "test/TST_008/id/063_corrupt.jpg",
+      "selfie_path": "test/TST_011/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 063_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_065",
+      "split": "test",
+      "id_path": "test/TST_009/id/064_clean.jpg",
+      "selfie_path": "test/TST_012/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.060095176100731,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_066",
+      "split": "test",
+      "id_path": "test/TST_010/id/065_low_res_id.jpg",
+      "selfie_path": "test/TST_013/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "No face detected in 065_low_res_id.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_067",
+      "split": "test",
+      "id_path": "test/TST_011/id/066_glare.jpg",
+      "selfie_path": "test/TST_014/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.8929157927632332,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_068",
+      "split": "test",
+      "id_path": "test/TST_012/id/067_angle_shift.jpg",
+      "selfie_path": "test/TST_015/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0492168851196766,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_069",
+      "split": "test",
+      "id_path": "test/TST_013/id/068_lighting_diff.jpg",
+      "selfie_path": "test/TST_016/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.7092379927635193,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_070",
+      "split": "test",
+      "id_path": "test/TST_014/id/069_no_face.jpg",
+      "selfie_path": "test/TST_017/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 069_no_face.jpg",
+        "Multiple faces found in clean.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_071",
+      "split": "test",
+      "id_path": "test/TST_015/id/070_multi_face.jpg",
+      "selfie_path": "test/TST_018/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 070_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_072",
+      "split": "test",
+      "id_path": "test/TST_016/id/071_corrupt.jpg",
+      "selfie_path": "test/TST_019/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 071_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_073",
+      "split": "test",
+      "id_path": "test/TST_017/id/072_clean.jpg",
+      "selfie_path": "test/TST_020/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9527912549674511,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_074",
+      "split": "test",
+      "id_path": "test/TST_018/id/073_low_res_id.jpg",
+      "selfie_path": "test/TST_021/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "low_res_id",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9068315997719765,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_075",
+      "split": "test",
+      "id_path": "test/TST_019/id/074_glare.jpg",
+      "selfie_path": "test/TST_022/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "glare",
+      "expected_outcome": "MISMATCH",
+      "distance": 1.0221942998468876,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_076",
+      "split": "test",
+      "id_path": "test/TST_020/id/075_angle_shift.jpg",
+      "selfie_path": "test/TST_023/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "angle_shift",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.9864919781684875,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_077",
+      "split": "test",
+      "id_path": "test/TST_021/id/076_lighting_diff.jpg",
+      "selfie_path": "test/TST_024/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "lighting_diff",
+      "expected_outcome": "MISMATCH",
+      "distance": 0.8228130340576172,
+      "errors": []
+    },
+    {
+      "pair_id": "TST_PAIR_078",
+      "split": "test",
+      "id_path": "test/TST_022/id/077_no_face.jpg",
+      "selfie_path": "test/TST_025/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "no_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "No face detected in 077_no_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_079",
+      "split": "test",
+      "id_path": "test/TST_023/id/078_multi_face.jpg",
+      "selfie_path": "test/TST_026/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "multi_face",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 078_multi_face.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_080",
+      "split": "test",
+      "id_path": "test/TST_024/id/079_corrupt.jpg",
+      "selfie_path": "test/TST_027/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "corrupt",
+      "expected_outcome": "UNUSABLE",
+      "distance": null,
+      "errors": [
+        "Cannot decode 079_corrupt.jpg"
+      ]
+    },
+    {
+      "pair_id": "TST_PAIR_081",
+      "split": "test",
+      "id_path": "test/TST_025/id/080_clean.jpg",
+      "selfie_path": "test/TST_028/selfie/clean.jpg",
+      "is_same_person": "false",
+      "condition_tag": "clean",
+      "expected_outcome": "MISMATCH",
+      "distance": null,
+      "errors": [
+        "Multiple faces found in 080_clean.jpg"
+      ]
+    }
+  ]
+}

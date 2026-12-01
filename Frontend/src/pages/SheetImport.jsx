@@ -1,3 +1,5 @@
+import { api } from "../api/client";
+import GoogleSheetsConnection from "../components/GoogleSheetsConnection";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -16,6 +18,7 @@ export default function SheetImport() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
+  const [query, setQuery] = useState("");
   const [sel, setSel] = useState(new Set());
 
   const load = useCallback(async () => {
@@ -86,6 +89,7 @@ export default function SheetImport() {
         <button className="btn primary" onClick={doSync} disabled={busy === "sync" || !status?.configured}><Icon name="refresh" size={15} />{busy === "sync" ? "Syncing…" : "Sync now"}</button>
       </PageHeader>
 
+      <GoogleSheetsConnection onSync={load} />
       {error && <ErrorBox message={error} onRetry={load} />}
       {notice && <Notice tone="success" onClose={() => setNotice("")}>{notice}</Notice>}
 
@@ -137,6 +141,12 @@ export default function SheetImport() {
           <button className="btn small" onClick={selectAllReview}>Select all awaiting review</button>
           <button className="btn small" onClick={() => setSel(new Set())}>Clear</button>
           <span className="muted small">{chosen.length} selected</span>
+          <input aria-label="Search imported candidates" placeholder="Search name or email" value={query} onChange={event => setQuery(event.target.value)} />
+          <button className="btn small" disabled={!sel.size || sel.size > 25 || Boolean(busy)} onClick={() => act("documents", async () => {
+            const response = await api.post("/documents/batch", { candidateIds: [...sel] }, { timeout: 1800000 });
+            const failed = response.data.data.filter(item => item.result.status === "MISSING_DOCUMENTS" || item.result.face?.status !== "MATCH").length;
+            setNotice("Checked " + response.data.data.length + " candidates. " + failed + " require review.");
+          })}>Verify selected documents</button>
           <span className="grow" />
           <button className="btn small primary" disabled={!chosenReview.length || busy === "confirm"} onClick={() => confirm(false)}><Icon name="check" size={14} />Confirm data is complete</button>
           <button className="btn small" disabled={!chosenIncomplete.length || busy === "confirm"} onClick={confirmIncomplete}>Search with incomplete data…</button>
@@ -149,9 +159,9 @@ export default function SheetImport() {
           <table>
             <thead><tr><th /><th>Row / Job</th><th>Candidate</th><th>Import</th><th>Completeness</th><th>Missing / invalid</th><th>Search</th><th /></tr></thead>
             <tbody>
-              {items.map((i) => (
+              {items.filter(item => [item.name, item.email].some(value => String(value || "").toLowerCase().includes(query.toLowerCase()))).map((i) => (
                 <tr key={i.id}>
-                  <td><input type="checkbox" disabled={i.queueStatus !== "REVIEW" || !i.candidateId} checked={sel.has(i.candidateId)} onChange={() => toggle(i.candidateId)} /></td>
+                  <td><input type="checkbox" disabled={!i.candidateId} checked={sel.has(i.candidateId)} onChange={() => toggle(i.candidateId)} /></td>
                   <td>#{i.rowNumber}<div className="muted">{i.jobId || "—"}</div></td>
                   <td>
                     <div className="person">
@@ -162,7 +172,7 @@ export default function SheetImport() {
                       </div>
                     </div>
                   </td>
-                  <td><Badge value={i.importStatus} />{i.duplicateReason && <div className="muted">{i.duplicateReason}</div>}{i.sourceDuplicateStatus && <div className="muted">sheet: {i.sourceDuplicateStatus}</div>}</td>
+                  <td><Badge value={i.importStatus} /><div className="muted">{i.faceStatus}</div>{i.duplicateReason && <div className="muted">{i.duplicateReason}</div>}{i.sourceDuplicateStatus && <div className="muted">sheet: {i.sourceDuplicateStatus}</div>}</td>
                   <td>{i.completeness ? <span title={LEVEL[i.completeness.level]}><Badge value={i.completeness.level} /></span> : "—"}</td>
                   <td style={{ maxWidth: 280 }} className="small">
                     {i.completeness?.missing?.length > 0 && <div>Missing: {i.completeness.missing.join(", ")}</div>}

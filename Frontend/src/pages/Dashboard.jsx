@@ -184,6 +184,11 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+      <div className="stats">
+        <Stat icon="check" label="Face matched" value={candidates.filter(candidate => candidate.faceVerification?.status === "MATCH").length} tone="ok" />
+        <Stat icon="shield" label="Face mismatch" value={candidates.filter(candidate => candidate.faceVerification?.status === "MISMATCH").length} tone="bad" />
+        <Stat icon="list" label="Document review" value={candidates.filter(candidate => candidate.documentVerification?.status === "REVIEW_REQUIRED").length} tone="brand" />
+      </div>
       <Activity />
     </>
   );

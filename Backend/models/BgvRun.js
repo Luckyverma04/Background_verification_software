@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 
 const bgvRunSchema = new mongoose.Schema(
   {
+    documentVerification: mongoose.Schema.Types.Mixed,
     candidate: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Candidate",

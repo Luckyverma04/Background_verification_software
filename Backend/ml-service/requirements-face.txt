@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+numpy
+opencv-python-headless==4.14.0.94
+Pillow>=10
+python-multipart>=0.0.20
+httpx

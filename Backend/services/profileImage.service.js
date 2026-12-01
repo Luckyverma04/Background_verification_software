@@ -1,6 +1,6 @@
 "use strict";
 
-const axios = require("axios");
+const { safeRequest } = require("./safeRemote.service");
 const SearchResult = require("../models/SearchResult");
 
 /**
@@ -62,7 +62,7 @@ const extractOgImage = (html, pageUrl) => {
 const fetchOgImage = async (pageUrl, timeout) => {
   if (!isSafePublicUrl(pageUrl)) return null;
   try {
-    const res = await axios.get(pageUrl, {
+    const res = await safeRequest(pageUrl, {
       timeout,
       maxContentLength: 1024 * 1024,
       maxRedirects: 3,
@@ -90,7 +90,7 @@ const unavatarUrl = async (platform, username, timeout) => {
   if (!provider || !username) return null;
   const url = `https://unavatar.io/${provider}/${encodeURIComponent(username)}?fallback=false`;
   try {
-    const res = await axios.head(url, { timeout, maxRedirects: 3, validateStatus: (s) => s === 200 });
+    const res = await safeRequest(url, { method: "HEAD", timeout, maxRedirects: 3, validateStatus: (s) => s === 200 });
     return res.status === 200 ? url : null;
   } catch (e) {
     return null;

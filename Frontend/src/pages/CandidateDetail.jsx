@@ -1,3 +1,4 @@
+import FaceVerification from "../components/FaceVerification";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { createRun, errMsg, getCandidate, getRuns, updateCandidate } from "../api/client";
@@ -18,6 +19,7 @@ const SOCIAL = [
 ];
 
 const FIELDS = [
+  ["idType", "ID type"], ["idNumber", "ID number"],
   ["fullName", "Full name"], ["email", "Email", "email"], ["phone", "Phone", "tel"], ["dateOfBirth", "Date of birth", "date"],
   ["address", "Address"], ["city", "City"], ["state", "State"], ["country", "Country"],
   ["currentCompany", "Current company"], ["currentJobTitle", "Current job title"],
@@ -126,6 +128,7 @@ export default function CandidateDetail() {
         )}
       </div>
 
+      <FaceVerification candidate={c} onSaved={reload} />
       {err && <Notice tone="error" onClose={() => setErr("")}>{err}</Notice>}
       {saved && <Notice tone="success" onClose={() => setSaved(false)}>Candidate updated.</Notice>}
       {editing && <EditForm candidate={c} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); setSaved(true); reload(); }} />}

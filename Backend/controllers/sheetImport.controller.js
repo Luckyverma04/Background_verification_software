@@ -12,7 +12,7 @@ const wrap = (fn) => async (req, res) => { try { return ok(res, await fn(req)); 
 
 exports.status = wrap(() => svc.getStatus());
 exports.sync = wrap(() => svc.syncFromSheet());
-exports.items = wrap((req) => svc.listItems({ limit: req.query.limit }));
+exports.items = wrap((req) => svc.listItems({ limit: req.query.limit, page: req.query.page, allSources: req.query.allSources === "true" }));
 exports.confirm = wrap((req) => {
   if (!ids(req).length) { const e = new Error("candidateIds is required"); e.code = "SHEET_CONFIG"; throw e; }
   return svc.confirmCandidates({ candidateIds: ids(req), acknowledgeIncomplete: req.body?.acknowledgeIncomplete === true, by: svc.labelOf(req) });

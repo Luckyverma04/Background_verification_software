@@ -63,7 +63,18 @@ export const getStats = (days = 14) => {
 };
 
 // ---- Candidates
-export const getCandidates = () => api.get("/candidates").then((r) => r.data.data);
+export const getCandidates = async (params = {}) => {
+  const rows = [];
+  let page = 1;
+  let totalPages = 1;
+  do {
+    const response = await api.get("/candidates", { params: { ...params, page, limit: 500 } });
+    rows.push(...response.data.data);
+    totalPages = response.data.pagination.totalPages;
+    page++;
+  } while (page <= totalPages);
+  return rows;
+};
 export const getCandidate = (id) => api.get(`/candidates/${id}`).then((r) => r.data.data);
 export const createCandidate = (body) => api.post("/candidates", body).then((r) => r.data.data);
 export const deleteCandidate = (id) => api.delete(`/candidates/${id}`);
@@ -126,7 +137,18 @@ export const updateCandidate = (id, body) => api.patch(`/candidates/${id}`, body
 // ---- Google Sheet import (review -> confirm -> sequential search)
 export const getSheetStatus = () => api.get("/sheet-import/status").then((r) => r.data.data);
 export const syncSheet = () => api.post("/sheet-import/sync", {}, { timeout: 2 * 60 * 1000 }).then((r) => r.data.data);
-export const getSheetItems = () => api.get("/sheet-import/items").then((r) => r.data.data);
+export const getSheetItems = async () => {
+  const rows = [];
+  let page = 1;
+  let batch;
+  do {
+    const response = await api.get("/sheet-import/items", { params: { page, limit: 500, allSources: true } });
+    batch = response.data.data;
+    rows.push(...batch);
+    page++;
+  } while (batch.length === 500);
+  return rows;
+};
 export const confirmSheetCandidates = (candidateIds, acknowledgeIncomplete = false) =>
   api.post("/sheet-import/confirm", { candidateIds, acknowledgeIncomplete }).then((r) => r.data.data);
 export const unconfirmSheetCandidates = (candidateIds) =>

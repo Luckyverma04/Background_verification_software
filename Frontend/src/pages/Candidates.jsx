@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { createRun, deleteCandidate, errMsg, getCandidates } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -10,18 +10,13 @@ export default function Candidates() {
   const nav = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
-  const { data, loading, error, reload } = useAsync(getCandidates);
   const [q, setQ] = useState("");
+  const [faceStatus, setFaceStatus] = useState("");
+  const { data, loading, error, reload } = useAsync(() => getCandidates({ q, faceStatus }), [q, faceStatus]);
   const [busy, setBusy] = useState(null);
   const [actionError, setActionError] = useState("");
 
-  const rows = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    if (!data) return [];
-    return s
-      ? data.filter((c) => [c.fullName, c.email, c.currentCompany, c.currentJobTitle].some((v) => v?.toLowerCase().includes(s)))
-      : data;
-  }, [data, q]);
+  const rows = data || [];
 
   const startBgv = async (c) => {
     setBusy(c._id); setActionError("");
@@ -50,6 +45,7 @@ export default function Candidates() {
               <Icon name="search" size={16} />
               <input placeholder="Search name, email, company…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search candidates" />
             </div>
+            <select aria-label="Face status" value={faceStatus} onChange={event => setFaceStatus(event.target.value)}><option value="">All face statuses</option>{["MATCH", "MISMATCH", "UNUSABLE", "UNAVAILABLE"].map(status => <option key={status}>{status}</option>)}</select>
             {q && <span className="muted small">{rows.length} result{rows.length === 1 ? "" : "s"}</span>}
           </div>
           {rows.length === 0 ? (
