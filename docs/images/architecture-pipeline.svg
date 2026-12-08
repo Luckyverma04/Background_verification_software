@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#15193B"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34D399"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="620" rx="20" fill="url(#bgGrad)"/>
+  <text x="48" y="54" fill="#F8FAFC" font-size="24" font-weight="700">BGV Automation — Multi-Tenant System Architecture</text>
+  <text x="48" y="80" fill="#94A3B8" font-size="14">React 19 + Express API (:5000) + MongoDB + Google OAuth Sheets + FastAPI Face (:8002) &amp; BGE-M3 (:8001)</text>
+  <rect x="48" y="96" width="1024" height="3" rx="2" fill="url(#accentGrad)"/>
+
+  <!-- Frontend -->
+  <rect x="48" y="132" width="240" height="190" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <rect x="48" y="132" width="240" height="36" rx="14" fill="#1E293B"/>
+  <text x="68" y="155" fill="#38BDF8" font-size="13" font-weight="700">FRONTEND · Vite React (:5173)</text>
+  <text x="68" y="188" fill="#F8FAFC" font-size="13" font-weight="600">Admin &amp; Reviewer UI</text>
+  <text x="68" y="210" fill="#CBD5E1" font-size="12">• Company ID Login &amp; Switcher</text>
+  <text x="68" y="230" fill="#CBD5E1" font-size="12">• Collapsible Sidebar &amp; Light/Dark</text>
+  <text x="68" y="250" fill="#CBD5E1" font-size="12">• Dashboard Pie vs Donut Analytics</text>
+  <text x="68" y="270" fill="#CBD5E1" font-size="12">• Footsteps Audit &amp; Sheet Import</text>
+  <text x="68" y="290" fill="#CBD5E1" font-size="12">• Printable PDF / CSV / JSON Reports</text>
+
+  <!-- Express Backend -->
+  <rect x="356" y="132" width="350" height="280" rx="14" fill="#111827" stroke="#6366F1" stroke-width="2"/>
+  <rect x="356" y="132" width="350" height="38" rx="14" fill="#312E81"/>
+  <text x="376" y="156" fill="#E0E7FF" font-size="13" font-weight="700">BACKEND API · Node / Express 5 (:5000)</text>
+  <text x="376" y="192" fill="#F8FAFC" font-size="13" font-weight="600">Core Services &amp; Tenant Guard</text>
+  <text x="376" y="214" fill="#CBD5E1" font-size="12">1. JWT Auth + companyId Isolation Middleware</text>
+  <text x="376" y="235" fill="#CBD5E1" font-size="12">2. Google OAuth 2.0 + Auto-Sync Watcher</text>
+  <text x="376" y="256" fill="#CBD5E1" font-size="12">3. Duplicate Detector + SheetSyncLog Audit</text>
+  <text x="376" y="277" fill="#CBD5E1" font-size="12">4. Sequential Queue (concurrency = 1, #1→#2→#3)</text>
+  <text x="376" y="298" fill="#CBD5E1" font-size="12">5. Tesseract OCR + Face Verification Bridge</text>
+  <text x="376" y="319" fill="#CBD5E1" font-size="12">6. Candidate Discovery, Scoring &amp; Overrides</text>
+  <text x="376" y="340" fill="#CBD5E1" font-size="12">7. Sheet Status Write-Back &amp; /api/stats Funnel</text>
+  <rect x="376" y="358" width="310" height="36" rx="8" fill="#1E293B" stroke="#475569"/>
+  <text x="392" y="381" fill="#A5B4FC" font-size="12" font-weight="600">/api/google · /api/sheet-import · /api/stats · /api/verification-logs</text>
+
+  <!-- Right Column External Services -->
+  <rect x="780" y="132" width="292" height="106" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="800" y="160" fill="#34D399" font-size="13" font-weight="700">GOOGLE SHEETS &amp; OAUTH 2.0</text>
+  <text x="800" y="182" fill="#CBD5E1" font-size="12">• Single-use OAuth state store</text>
+  <text x="800" y="201" fill="#CBD5E1" font-size="12">• Configurable interval auto-fetch</text>
+  <text x="800" y="220" fill="#CBD5E1" font-size="12">• Automatic status &amp; score write-back</text>
+
+  <rect x="780" y="254" width="292" height="106" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="800" y="282" fill="#38BDF8" font-size="13" font-weight="700">FASTAPI FACE &amp; ML SERVICES</text>
+  <text x="800" y="304" fill="#CBD5E1" font-size="12">• :8002 SFace Biometric Compare (ID vs Selfie)</text>
+  <text x="800" y="323" fill="#CBD5E1" font-size="12">• :8001 BGE-M3 Semantic Profile Re-Ranking</text>
+  <text x="800" y="342" fill="#CBD5E1" font-size="12">• Graceful rule-based fallback if ML offline</text>
+
+  <rect x="780" y="376" width="292" height="96" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="800" y="404" fill="#FBBF24" font-size="13" font-weight="700">WEB DISCOVERY PROVIDERS</text>
+  <text x="800" y="426" fill="#CBD5E1" font-size="12">• Tavily + Serper (30+ social platforms)</text>
+  <text x="800" y="445" fill="#CBD5E1" font-size="12">• Cloudinary candidate portrait storage</text>
+
+  <!-- Database -->
+  <rect x="48" y="448" width="658" height="124" rx="14" fill="#111827" stroke="#34D399" stroke-width="1.5"/>
+  <text x="68" y="476" fill="#34D399" font-size="13" font-weight="700">MONGODB (MULTI-TENANT BY companyId)</text>
+  <text x="68" y="502" fill="#CBD5E1" font-size="12">Collections: User · Candidate · BgvRun · CandidateMatch · SearchResult · VerifiedIdentity</text>
+  <text x="68" y="524" fill="#CBD5E1" font-size="12">Automation &amp; Audit: GoogleConnection · GoogleOAuthState · SheetImportRow · SheetSyncLog · VerificationJob · VerificationLog</text>
+  <text x="68" y="548" fill="#94A3B8" font-size="11.5">Strict isolation via withCompanyFilter(companyId) across queries, queues, sync logs, analytics, and exports.</text>
+
+  <!-- Arrows -->
+  <line x1="288" y1="224" x2="352" y2="224" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="706" y1="185" x2="776" y2="185" stroke="#34D399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <line x1="706" y1="305" x2="776" y2="305" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="706" y1="380" x2="776" y2="412" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="530" y1="412" x2="530" y2="444" stroke="#34D399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+</svg>

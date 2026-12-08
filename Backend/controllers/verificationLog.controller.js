@@ -4,6 +4,7 @@ const {
   createVerificationLog,
   getVerificationLogsByRun,
   getVerificationLogsByCandidate,
+  getRecentVerificationLogs,
   getVerificationLogById,
 } = require("../services/verificationLog.service");
 const { companyIdOf } = require("../utils/company");
@@ -158,9 +159,31 @@ const getLogById = async (req, res) => {
   }
 };
 
+const getRecentLogs = async (req, res) => {
+  try {
+    const logs = await getRecentVerificationLogs(companyIdOf(req), {
+      limit: req.query.limit,
+      action: req.query.action,
+    });
+    return res.status(200).json({
+      success: true,
+      count: logs.length,
+      data: logs,
+    });
+  } catch (error) {
+    console.error("Get recent verification logs error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch recent verification logs",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   createLog,
   getLogsByRun,
   getLogsByCandidate,
+  getRecentLogs,
   getLogById,
 };

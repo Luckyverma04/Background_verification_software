@@ -107,6 +107,8 @@ export const pushCandidateToSheet = (id, body = {}) =>
   api.post(`/candidates/${id}/push-sheet`, body).then((r) => r.data);
 export const getCandidateLogs = (id) =>
   api.get(`/verification-logs/candidate/${id}`).then((r) => r.data.data);
+export const getRecentVerificationLogs = (limit = 25, action = "") =>
+  api.get("/verification-logs/recent", { params: { limit, ...(action ? { action } : {}) } }).then((r) => r.data.data);
 
 // Uploads a photo (multipart field "image") to Cloudinary via the backend
 export const uploadCandidateImage = (file) => {
