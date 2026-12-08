@@ -42,6 +42,7 @@ Give the system a candidate (manually, via photo/ID upload, or polled automatica
 - [Performance & Cost Controls](#performance--cost-controls)
 - [Deploy on Render](#deploy-on-render)
 - [Troubleshooting](#troubleshooting)
+- [Visual Assets & Image Index](#visual-assets--image-index)
 
 ---
 
