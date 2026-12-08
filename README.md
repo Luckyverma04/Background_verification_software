@@ -425,7 +425,7 @@ pytest
 
 ---
 
-## Troubleshooting
+## Image Links
 
 | Problem | Fix |
 |---|---|
