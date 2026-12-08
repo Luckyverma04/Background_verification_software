@@ -59,8 +59,18 @@ app.get("/api/health", (req, res) => {
 // except /api/health (above) and /api/auth/login
 // ==========================================
 app.use("/api/auth", authRoutes);
+app.get("/api/google/callback", async (req, res) => {
+  if (!req.query.code || !req.query.state) return res.status(400).send("Google authorization was cancelled or incomplete.");
+  try {
+    await require("./services/googleOAuth.service").callback(String(req.query.code), String(req.query.state));
+    res.redirect((process.env.FRONTEND_URL || "http://localhost:5173") + "/sheet-import");
+  } catch { res.status(400).send("Google connection failed. Return to Sheets and reconnect."); }
+});
 app.use("/api", requireAuth);
+app.use("/api/google", require("./routes/google.routes"));
 
+app.use("/api/face-comparison", require("./routes/faceComparison.routes"));
+app.use("/api/documents", require("./routes/documents.routes"));
 app.use("/api/users", userRoutes);
 app.get("/api/stats", require("./controllers/report.controller").getStats);
 app.use("/api/candidates", candidateRoutes);

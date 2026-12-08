@@ -40,6 +40,7 @@ mongoose
     await require("./controllers/auth.controller").ensureFirstAdmin();
 
     require("./services/sheetImport.service").startAutoSync();
+    require("./services/googleOAuth.service").startPolling();
 
     app.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);

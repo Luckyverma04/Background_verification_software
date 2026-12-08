@@ -239,6 +239,7 @@ const startAll = async () => {
   };
 
   return {
+    base,
     call,
     stop,
     mlState,

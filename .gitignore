@@ -11,3 +11,12 @@ Backend/config/staynearev-92dc7eef687c.json
 # archives / dumps
 *.zip
 frontend-review.txt
+
+# Local evaluation assets and test output
+Backend/ml-service/data/calibration/
+Backend/ml-service/data/test/
+Backend/ml-service/source_faces/
+Backend/ml-service/models/
+Frontend/test-results/
+Frontend/playwright-report/
+Frontend/dist/

@@ -18,6 +18,10 @@ const norm = (h) => String(h || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 // ------------------------------------------------------------ header aliases
 const ALIASES = {
+  idDocumentUrl: ["iddocumenturl", "idphoto", "documentlink", "documenturl"],
+  selfieUrl: ["selfie", "selfieurl", "selfielink"],
+  idNumber: ["idnumber", "documentnumber"],
+  idType: ["idtype", "documenttype"],
   jobId: ["jobid", "id", "rowid", "caseid", "applicationid", "requestid", "recordid"],
   createdDate: ["createddate", "createdat", "created", "submittedat", "timestamp", "dateadded"],
   tenantName: ["tenantappname", "tenantname", "tenant", "appname", "clientname", "client"],
@@ -276,6 +280,9 @@ const mapRow = (detected, row, { dateOrder = "MDY" } = {}) => {
 
   const invalid = [];
   const candidate = { fullName, source: "GOOGLE_SHEET" };
+  for (const field of ["idDocumentUrl", "selfieUrl", "idNumber", "idType"]) {
+    if (cell(field)) candidate[field] = cell(field);
+  }
 
   // email
   const emailRaw = cell("email");

@@ -220,6 +220,16 @@ const candidateSchema = new mongoose.Schema(
     // VERIFICATION
     // =========================
 
+    documentImages: { type: new mongoose.Schema({ idImage: Buffer, selfie: Buffer }, { _id: false }), select: false },
+    idDocumentUrl: String,
+    selfieUrl: String,
+    documentGoogleOwner: { type: mongoose.Schema.Types.ObjectId, select: false },
+    idNumber: { type: String, trim: true },
+    idType: { type: String, trim: true },
+    documentVersion: String,
+    documentVerification: mongoose.Schema.Types.Mixed,
+    faceVerification: { type: mongoose.Schema.Types.Mixed, default: null },
+
     verificationStatus: {
       type: String,
       enum: [

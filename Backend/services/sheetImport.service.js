@@ -154,7 +154,7 @@ const canon = (v) => {
   if (Array.isArray(v)) return JSON.stringify(v.map((x) => (x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, iso(y)]).filter(([, y]) => y !== undefined && y !== null && y !== "").sort()) : x)));
   return String(iso(v)).trim();
 };
-const SCALARS = ["fullName", "email", "phone", "dateOfBirth", "address", "currentCompany", "currentJobTitle", "linkedin", "facebook", "twitter", "instagram", "github", "website", "sourceImageUrl"];
+const SCALARS = ["idDocumentUrl", "selfieUrl", "idNumber", "idType", "fullName", "email", "phone", "dateOfBirth", "address", "currentCompany", "currentJobTitle", "linkedin", "facebook", "twitter", "instagram", "github", "website", "sourceImageUrl"];
 
 const toDbValue = (field, v) => (field === "dateOfBirth" ? new Date(`${v}T00:00:00.000Z`) : v);
 const toDbArray = (field, arr) =>
@@ -210,8 +210,8 @@ let syncing = false;
 const recordState = (cfg, tab, patch) =>
   SheetSyncState.updateOne({ sheetId: cfg.sheetId || "injected" }, { $set: { tab, ...patch }, $setOnInsert: { sheetId: cfg.sheetId || "injected" } }, { upsert: true }).catch(() => {});
 
-const syncFromSheet = async ({ rows: injectedRows, tab: injectedTab } = {}) => {
-  const cfg = getConfig();
+const syncFromSheet = async ({ rows: injectedRows, tab: injectedTab, sourceId } = {}) => {
+  const cfg = { ...getConfig(), ...(sourceId ? { sheetId: sourceId } : {}) };
   if (!injectedRows && !cfg.configured) {
     const e = new Error(cfg.credError || "Google Sheet import is not configured (GOOGLE_SHEET_ID and a service account are required)");
     e.code = "SHEET_CONFIG";
@@ -254,6 +254,7 @@ const syncFromSheet = async ({ rows: injectedRows, tab: injectedTab } = {}) => {
       const row = dataRows[i];
       if (!row || !row.some((c) => map.clean(c))) continue;
       const mapped = map.mapRow(detected, row, { dateOrder: cfg.dateOrder });
+      if (sourceId && mapped.rowKey) mapped.rowKey = JSON.stringify([tab, mapped.rowKey]);
       if (mapped.error) { summary.skipped.push({ row: rowNumber, reason: mapped.error }); continue; }
       try {
         await importRow({ cfg, sheetId, tab, rowNumber, mapped, summary });
@@ -345,9 +346,9 @@ const importRow = async ({ cfg, sheetId, tab, rowNumber, mapped, summary }) => {
 // ---------------------------------------------------------------- listing (completeness is computed live)
 const labelOf = (req) => map.clean(req?.user?.name || req?.user?.email) || "reviewer";
 
-const listItems = async ({ limit = 500 } = {}) => {
+const listItems = async ({ limit = 500, page = 1, allSources = false } = {}) => {
   const cfg = getConfig();
-  const rows = await SheetImportRow.find(cfg.sheetId ? { sheetId: cfg.sheetId } : {}).sort({ rowNumber: 1, createdAt: 1 }).limit(Math.min(Number(limit) || 500, 2000)).lean();
+  const rows = await SheetImportRow.find(cfg.sheetId && !allSources ? { sheetId: cfg.sheetId } : {}).sort({ sheetId: 1, rowNumber: 1, _id: 1 }).skip((Math.max(1, Number(page) || 1) - 1) * Math.max(1, Math.min(Number(limit) || 500, 2000))).limit(Math.max(1, Math.min(Number(limit) || 500, 2000))).lean();
   const cands = await Candidate.find({ _id: { $in: rows.map((r) => r.candidate).filter(Boolean) } }).lean();
   const byId = new Map(cands.map((c) => [String(c._id), c]));
   const queued = rows.filter((r) => r.searchStatus === "QUEUED").sort((a, b) => new Date(a.queuedAt) - new Date(b.queuedAt));
@@ -362,6 +363,7 @@ const listItems = async ({ limit = 500 } = {}) => {
       candidateId: c?._id || null,
       name: c?.fullName || null,
       email: c?.email || null,
+      faceStatus: c?.faceVerification?.status || "PENDING",
       importStatus: r.status,
       duplicateReason: r.duplicateReason || null,
       sourceDuplicateStatus: c?.sheetSource?.duplicateStatus || null,
