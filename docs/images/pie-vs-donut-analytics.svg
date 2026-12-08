@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" width="1120" height="520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <linearGradient id="darkCanvas" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#15193B"/>
+    </linearGradient>
+    <linearGradient id="barAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1120" height="520" rx="20" fill="url(#darkCanvas)"/>
+  <text x="44" y="48" fill="#F8FAFC" font-size="22" font-weight="700">Admin Dashboard Data Analysis — Pie Chart vs. Donut Chart &amp; Biometric Funnel</text>
+  <text x="44" y="72" fill="#94A3B8" font-size="13.5">Circular verification distribution powered by GET /api/stats?days=14 &amp; GET /api/verification-logs/recent</text>
+  <rect x="44" y="88" width="1032" height="3" rx="1.5" fill="url(#barAccent)"/>
+
+  <!-- Left Card: Matplotlib-style Pie Chart -->
+  <rect x="44" y="114" width="500" height="366" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="68" y="146" fill="#F8FAFC" font-size="16" font-weight="700">Pie Chart · BGV Run Outcomes</text>
+  <text x="420" y="146" fill="#94A3B8" font-size="12">GET /api/stats</text>
+
+  <!-- Pie Chart circle r=95 centered at (185, 295) -->
+  <!-- Clear: 52% (0 to 187.2 deg) -->
+  <path d="M185,295 L185,200 A95,95 0 1,1 173.1,389.2 Z" fill="#10B981" stroke="#111827" stroke-width="2.5"/>
+  <!-- Issue Found: 18% (187.2 to 252 deg) -->
+  <path d="M185,295 L173.1,389.2 A95,95 0 0,1 94.6,265.6 Z" fill="#F87171" stroke="#111827" stroke-width="2.5"/>
+  <!-- Inconclusive: 12% (252 to 295.2 deg) -->
+  <path d="M185,295 L94.6,265.6 A95,95 0 0,1 99.1,254.6 Z" fill="#FBBF24" stroke="#111827" stroke-width="2.5"/>
+  <!-- Better accurate wedge for 12% (252 to 295.2 deg): end at (-sin(-64.8), -cos(-64.8)) = (185-86, 295-40.5) = (99, 254.5) -> let's make 15% + 15% clean! -->
+  <!-- Clear 55% (0..198 deg), Issue 18% (198..262.8), Inconclusive 12% (262.8..306), Pending 15% (306..360) -->
+  <path d="M185,295 L185,200 A95,95 0 1,1 155.6,385.3 Z" fill="#10B981" stroke="#111827" stroke-width="2.5"/>
+  <path d="M185,295 L155.6,385.3 A95,95 0 0,1 90.8,306.9 Z" fill="#F87171" stroke="#111827" stroke-width="2.5"/>
+  <path d="M185,295 L90.8,306.9 A95,95 0 0,1 108.1,239.2 Z" fill="#FBBF24" stroke="#111827" stroke-width="2.5"/>
+  <path d="M185,295 L108.1,239.2 A95,95 0 0,1 185,200 Z" fill="#6366F1" stroke="#111827" stroke-width="2.5"/>
+
+  <text x="234" y="295" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle">55%</text>
+  <text x="142" y="340" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="middle">18%</text>
+  <text x="122" y="275" fill="#0F172A" font-size="12" font-weight="700" text-anchor="middle">12%</text>
+  <text x="155" y="238" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="middle">15%</text>
+
+  <!-- Pie Legend -->
+  <rect x="305" y="210" width="216" height="38" rx="8" fill="#1E293B"/>
+  <rect x="319" y="223" width="12" height="12" rx="3" fill="#10B981"/>
+  <text x="340" y="233" fill="#F8FAFC" font-size="13" font-weight="600">Clear</text>
+  <text x="505" y="233" fill="#34D399" font-size="13" font-weight="700" text-anchor="end">55%</text>
+
+  <rect x="305" y="256" width="216" height="38" rx="8" fill="#1E293B"/>
+  <rect x="319" y="269" width="12" height="12" rx="3" fill="#F87171"/>
+  <text x="340" y="279" fill="#F8FAFC" font-size="13" font-weight="600">Issue found</text>
+  <text x="505" y="279" fill="#FCA5A5" font-size="13" font-weight="700" text-anchor="end">18%</text>
+
+  <rect x="305" y="302" width="216" height="38" rx="8" fill="#1E293B"/>
+  <rect x="319" y="315" width="12" height="12" rx="3" fill="#FBBF24"/>
+  <text x="340" y="325" fill="#F8FAFC" font-size="13" font-weight="600">Inconclusive</text>
+  <text x="505" y="325" fill="#FBBF24" font-size="13" font-weight="700" text-anchor="end">12%</text>
+
+  <rect x="305" y="348" width="216" height="38" rx="8" fill="#1E293B"/>
+  <rect x="319" y="361" width="12" height="12" rx="3" fill="#6366F1"/>
+  <text x="340" y="371" fill="#F8FAFC" font-size="13" font-weight="600">Pending / Review</text>
+  <text x="505" y="371" fill="#A5B4FC" font-size="13" font-weight="700" text-anchor="end">15%</text>
+
+  <text x="68" y="454" fill="#94A3B8" font-size="12">Solid circular wedges with % labels &amp; interactive hover breakdown</text>
+
+  <!-- Right Card: Matplotlib-style Donut Chart -->
+  <rect x="576" y="114" width="500" height="366" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="600" y="146" fill="#F8FAFC" font-size="16" font-weight="700">Donut Chart · Face &amp; Document Checks</text>
+  <text x="954" y="146" fill="#94A3B8" font-size="12">SFace (:8002)</text>
+
+  <!-- Donut ring rOuter=95, rInner=56 centered at (717, 295) -->
+  <!-- Face Matched 62% (0..223.2), Face Mismatch 10% (223.2..259.2), Doc Review 16% (259.2..316.8), Pending 12% (316.8..360) -->
+  <!-- Donut segments cleanly rendered with stroke-dasharray on circle r=75.5, circum=474.38 -->
+  <circle cx="717" cy="295" r="75.5" fill="none" stroke="#10B981" stroke-width="38" stroke-dasharray="294.1 474.38" transform="rotate(-90 717 295)"/>
+  <circle cx="717" cy="295" r="75.5" fill="none" stroke="#F87171" stroke-width="38" stroke-dasharray="47.4 474.38" stroke-dashoffset="-294.1" transform="rotate(-90 717 295)"/>
+  <circle cx="717" cy="295" r="75.5" fill="none" stroke="#FBBF24" stroke-width="38" stroke-dasharray="75.9 474.38" stroke-dashoffset="-341.5" transform="rotate(-90 717 295)"/>
+  <circle cx="717" cy="295" r="75.5" fill="none" stroke="#38BDF8" stroke-width="38" stroke-dasharray="57.0 474.38" stroke-dashoffset="-417.4" transform="rotate(-90 717 295)"/>
+
+  <circle cx="717" cy="295" r="56" fill="#111827"/>
+  <text x="717" y="292" fill="#F8FAFC" font-size="24" font-weight="700" text-anchor="middle">100%</text>
+  <text x="717" y="314" fill="#94A3B8" font-size="11.5" font-weight="600" text-anchor="middle">CANDIDATES</text>
+
+  <text x="786" y="318" fill="#FFFFFF" font-size="12.5" font-weight="700" text-anchor="middle">62%</text>
+  <text x="647" y="330" fill="#FFFFFF" font-size="11.5" font-weight="700" text-anchor="middle">10%</text>
+  <text x="652" y="256" fill="#0F172A" font-size="11.5" font-weight="700" text-anchor="middle">16%</text>
+  <text x="692" y="226" fill="#0F172A" font-size="11.5" font-weight="700" text-anchor="middle">12%</text>
+
+  <!-- Donut Legend -->
+  <rect x="836" y="210" width="216" height="38" rx="8" fill="#1E293B"/>
+  <rect x="850" y="223" width="12" height="12" rx="3" fill="#10B981"/>
+  <text x="871" y="233" fill="#F8FAFC" font-size="13" font-weight="600">Face matched</text>
+  <text x="1036" y="233" fill="#34D399" font-size="13" font-weight="700" text-anchor="end">62%</text>
+
+  <rect x="836" y="256" width="216" height="38" rx="8" fill="#1E293B"/>
+  <rect x="850" y="269" width="12" height="12" rx="3" fill="#F87171"/>
+  <text x="871" y="279" fill="#F8FAFC" font-size="13" font-weight="600">Face mismatch</text>
+  <text x="1036" y="279" fill="#FCA5A5" font-size="13" font-weight="700" text-anchor="end">10%</text>
+
+  <rect x="836" y="302" width="216" height="38" rx="8" fill="#1E293B"/>
+  <rect x="850" y="315" width="12" height="12" rx="3" fill="#FBBF24"/>
+  <text x="871" y="325" fill="#F8FAFC" font-size="13" font-weight="600">Doc review</text>
+  <text x="1036" y="325" fill="#FBBF24" font-size="13" font-weight="700" text-anchor="end">16%</text>
+
+  <rect x="836" y="348" width="216" height="38" rx="8" fill="#1E293B"/>
+  <rect x="850" y="361" width="12" height="12" rx="3" fill="#38BDF8"/>
+  <text x="871" y="371" fill="#F8FAFC" font-size="13" font-weight="600">Pending / Other</text>
+  <text x="1036" y="371" fill="#38BDF8" font-size="13" font-weight="700" text-anchor="end">12%</text>
+
+  <text x="600" y="454" fill="#94A3B8" font-size="12">Donut ring chart showing center KPI focus &amp; OCR/Face distribution</text>
+</svg>
