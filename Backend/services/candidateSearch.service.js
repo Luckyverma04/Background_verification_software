@@ -1303,6 +1303,9 @@ const saveNewResults = async ({
   // ---- one bulk insert ----
   const docs = [...toInsert.values()].map((e) => e.doc);
   if (docs.length) {
+    const runDoc = await BgvRun.findById(bgvRunId).select("companyId").lean();
+    const cid = runDoc?.companyId || "DEFAULT";
+    for (const d of docs) d.companyId = cid;
     let inserted = [];
     let failed = [];
     try {

@@ -1,7 +1,7 @@
 import Icon from "./Icon";
 
 const TONES = {
-  PENDING: "gray", NOT_APPLICABLE: "gray", INPUT_REVIEW: "amber", CONFIRMED: "blue",
+  PENDING: "amber", NOT_APPLICABLE: "gray", INPUT_REVIEW: "amber", CONFIRMED: "blue",
   SEARCHING: "blue", MATCHING: "blue", REVIEW_REQUIRED: "amber", COMPLETED: "green",
   FAILED: "red", CLEAR: "green", ISSUE_FOUND: "red", INCONCLUSIVE: "gray",
   STRONG: "green", POSSIBLE: "blue", WEAK: "gray", CONFLICT: "red",
@@ -9,7 +9,9 @@ const TONES = {
   COVERED_BY_CONFIRMED_PROFILE: "blue", SKIPPED_CALL_BUDGET: "amber", SKIPPED_TIME_BUDGET: "amber", NOT_RANKED_YET: "gray",
   APPROVED: "green", REJECTED: "red", HIGH: "red", MEDIUM: "amber", LOW: "gray",
   COMPLETE: "green", SEARCHABLE: "blue", INCOMPLETE: "amber", REVIEW: "amber", QUEUED: "blue", RUNNING: "blue", DONE: "green",
-  IMPORTED: "green", UPDATED: "blue", DUPLICATE: "amber", ADMIN: "violet", REVIEWER: "gray",
+  IMPORTED: "green", UPDATED: "blue", DUPLICATE: "amber", DUPLICATE_LINKED: "amber", LINKED_EXISTING: "amber", SKIPPED: "gray",
+  VERIFIED: "green", MATCH: "green", MISMATCH: "red", NEEDS_REVIEW: "amber", UNUSABLE: "amber", UNAVAILABLE: "gray",
+  PUSHED: "green", ADMIN: "violet", REVIEWER: "gray",
 };
 
 const pretty = (v) => {

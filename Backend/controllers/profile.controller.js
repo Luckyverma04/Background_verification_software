@@ -16,6 +16,7 @@ const { createMatchForResult, createMatchesForBgvRun } = require("../services/ca
 const { logEvent } = require("../services/verificationLog.service");
 const { recomputeFinalResult } = require("../services/finalResult.service");
 const verifiedIdentities = require("../services/verifiedIdentity.service");
+const { withCompanyFilter, companyIdOf } = require("../utils/company");
 
 const SUPPORTED = new Set([...PLATFORM_KEYS, "WEBSITE", "OTHER"]);
 const MODES = ["REVIEW", "VERIFIED"];
@@ -55,7 +56,7 @@ const addProfileToRun = async (req, res) => {
     const { id } = req.params;
     if (!isValidId(id)) return sendError(res, 400, "Invalid BGV run ID", null, { received: id });
 
-    const run = await BgvRun.findById(id);
+    const run = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: id }));
     if (!run) return sendError(res, 404, "BGV run not found");
     const candidate = await Candidate.findById(run.candidate);
     if (!candidate) return sendError(res, 404, "Candidate not found");
@@ -157,6 +158,7 @@ const addProfileToRun = async (req, res) => {
     let searchResult;
     try {
       searchResult = await SearchResult.create({
+        companyId: candidate.companyId || companyIdOf(req),
         bgvRun: run._id,
         platform,
         profileUrl,
@@ -269,7 +271,7 @@ const getKnownProfiles = async (req, res) => {
   try {
     const { id } = req.params;
     if (!isValidId(id)) return sendError(res, 400, "Invalid BGV run ID", null, { received: id });
-    const run = await BgvRun.findById(id).lean();
+    const run = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: id })).lean();
     if (!run) return sendError(res, 404, "BGV run not found");
 
     const results = await SearchResult.find({
@@ -316,6 +318,8 @@ const listVerifiedIdentities = async (req, res) => {
   try {
     const { candidate, includeRevoked } = req.query || {};
     if (!candidate || !isValidId(candidate)) return sendError(res, 400, "A valid candidate query parameter is required");
+    const cand = await Candidate.findOne(withCompanyFilter(companyIdOf(req), { _id: candidate })).select("_id").lean();
+    if (!cand) return sendError(res, 404, "Candidate not found");
     const rows = await verifiedIdentities.getVerifiedForCandidate(candidate, { includeRevoked: includeRevoked === "true" });
     return res.status(200).json({ success: true, count: rows.length, data: rows });
   } catch (error) {
@@ -333,7 +337,7 @@ const revokeVerifiedIdentity = async (req, res) => {
     if (!isValidId(id)) return sendError(res, 400, "Invalid identity ID");
     const reason = text(req.body?.reason, 1000);
     if (reason.length < 3) return sendError(res, 400, "A reason is required to revoke a verification");
-    const existing = await VerifiedIdentity.findById(id).lean();
+    const existing = await VerifiedIdentity.findOne(withCompanyFilter(companyIdOf(req), { _id: id })).lean();
     if (!existing) return sendError(res, 404, "Verified identity not found");
     if (existing.status === "REVOKED") return res.status(200).json({ success: true, message: "Already revoked", data: existing });
 

@@ -1,7 +1,7 @@
 import FaceVerification from "../components/FaceVerification";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { createRun, errMsg, getCandidate, getRuns, updateCandidate } from "../api/client";
+import { createRun, errMsg, getCandidate, getCandidateLogs, getRuns, updateCandidate } from "../api/client";
 import Icon from "../components/Icon";
 import useAsync from "../components/useAsync";
 import { Avatar, Badge, Empty, ErrorBox, Loading, Notice, fmtDate, fmtDay } from "../components/ui";
@@ -75,8 +75,12 @@ export default function CandidateDetail() {
   const { id } = useParams();
   const nav = useNavigate();
   const { data, loading, error, reload } = useAsync(async () => {
-    const [candidate, runs] = await Promise.all([getCandidate(id), getRuns()]);
-    return { candidate, runs: runs.filter((r) => (r.candidate?._id || r.candidate) === id) };
+    const [candidate, runs, logs] = await Promise.all([
+      getCandidate(id),
+      getRuns(),
+      getCandidateLogs(id).catch(() => []),
+    ]);
+    return { candidate, runs: runs.filter((r) => (r.candidate?._id || r.candidate) === id), logs };
   }, [id]);
   const [starting, setStarting] = useState(false);
   const [err, setErr] = useState("");
@@ -85,7 +89,7 @@ export default function CandidateDetail() {
 
   if (loading) return <Loading />;
   if (error) return <ErrorBox message={error} onRetry={reload} />;
-  const { candidate: c, runs } = data;
+  const { candidate: c, runs, logs = [] } = data;
   const loc = [c.location?.city, c.location?.state, c.location?.country].filter(Boolean).join(", ");
   const role = [c.currentJobTitle, c.currentCompany].filter(Boolean).join(" at ");
   const socials = SOCIAL.filter(([k]) => c[k]);
@@ -104,7 +108,7 @@ export default function CandidateDetail() {
         <div className="hero">
           <Avatar name={c.fullName} src={c.sourceImageUrl} size={76} />
           <div className="grow">
-            <div className="row"><h1>{c.fullName}</h1><Badge value={c.verificationStatus} /></div>
+            <div className="row"><h1>{c.fullName}</h1><Badge value={c.verificationStatus} />{c.reviewerDecision?.status && <Badge value={c.reviewerDecision.status} />}</div>
             <div className="meta">
               {role && <span><Icon name="briefcase" size={15} />{role}</span>}
               {loc && <span><Icon name="pin" size={15} />{loc}</span>}
@@ -199,6 +203,28 @@ export default function CandidateDetail() {
           </div>
         )}
       </div>
+
+      {logs.length > 0 && (
+        <div className="card flush">
+          <div className="card-head"><h3><Icon name="list" size={17} />Verification &amp; Override Audit Trail</h3></div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>When</th><th>Action</th><th>Transition</th><th>By</th><th>Details</th></tr></thead>
+              <tbody>
+                {logs.map((l) => (
+                  <tr key={l._id}>
+                    <td className="nowrap">{fmtDate(l.createdAt)}</td>
+                    <td><Badge value={l.action} /></td>
+                    <td className="small">{l.previousStatus || "—"} → <b>{l.newStatus || "—"}</b></td>
+                    <td>{l.performedBy?.name || l.metadata?.reviewerName || "System"}</td>
+                    <td className="small">{l.description || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </>
   );
 }

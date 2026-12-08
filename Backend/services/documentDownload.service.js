@@ -7,7 +7,7 @@ async function downloadDocument(value, owner) {
     if (!fileId || !/^[\w-]+$/.test(fileId) || !owner) throw new Error("A connected Google account is required for the Drive document");
     const connection = await require("../models/GoogleConnection").findOne({ owner }).select("+tokens");
     if (!connection?.tokens) throw new Error("Reconnect the Google account");
-    const token = await require("./googleOAuth.service").access(connection);
+    const token = await require("./googleToken.service").access(connection);
     const response = await axios.get("https://www.googleapis.com/drive/v3/files/" + fileId, {
       params: { alt: "media" }, headers: { Authorization: "Bearer " + token },
       responseType: "arraybuffer", maxContentLength: 5 * 1024 * 1024, maxRedirects: 0, timeout: 20000,

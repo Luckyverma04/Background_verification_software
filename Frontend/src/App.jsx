@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "rea
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import Sidebar from "./layout/Sidebar";
 import Topbar from "./layout/Topbar";
+import { applyTheme, getInitialTheme } from "./utils/theme";
 import Dashboard from "./pages/Dashboard";
 import Candidates from "./pages/Candidates";
 import CandidateDetail from "./pages/CandidateDetail";
@@ -33,12 +34,33 @@ function AdminOnly({ children }) {
 
 function Layout() {
   const [navOpen, setNavOpen] = useState(false);
+  const [sidebarHovered, setSidebarHovered] = useState(false);
+  const [theme, setTheme] = useState(() => getInitialTheme());
+  const { workspaceKey } = useAuth();
+
+  const toggleTheme = () => {
+    setTheme((prev) => applyTheme(prev === "dark" ? "light" : "dark"));
+  };
+
   return (
-    <div className={`shell ${navOpen ? "nav-open" : ""}`} onClick={(e) => { if (navOpen && e.target === e.currentTarget) setNavOpen(false); }}>
-      <Sidebar onNavigate={() => setNavOpen(false)} />
+    <div
+      className={`shell sidebar-collapsed ${navOpen ? "nav-open" : ""}`}
+      onClick={(e) => { if (navOpen && e.target === e.currentTarget) setNavOpen(false); }}
+    >
+      <Sidebar
+        collapsed={!sidebarHovered}
+        hoverExpanded={sidebarHovered}
+        onMouseEnter={() => setSidebarHovered(true)}
+        onMouseLeave={() => setSidebarHovered(false)}
+        onNavigate={() => setNavOpen(false)}
+      />
       <div className="main" onClick={() => navOpen && setNavOpen(false)}>
-        <Topbar onMenu={(e) => { e.stopPropagation(); setNavOpen(true); }} />
-        <main className="content"><Outlet /></main>
+        <Topbar
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onMenu={(e) => { e.stopPropagation(); setNavOpen(true); }}
+        />
+        <main className="content"><Outlet key={workspaceKey} /></main>
       </div>
     </div>
   );

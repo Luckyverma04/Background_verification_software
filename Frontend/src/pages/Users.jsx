@@ -5,7 +5,7 @@ import Icon from "../components/Icon";
 import useAsync from "../components/useAsync";
 import { Avatar, Badge, ErrorBox, Loading, Notice, PageHeader, fmtDate } from "../components/ui";
 
-const EMPTY = { name: "", email: "", password: "", role: "REVIEWER" };
+const EMPTY = { name: "", email: "", password: "", role: "REVIEWER", companyId: "" };
 
 export default function Users() {
   const { user: me } = useAuth();
@@ -24,7 +24,14 @@ export default function Users() {
 
   const submit = (e) => {
     e.preventDefault();
-    run(async () => { await createUser(form); setForm(EMPTY); }, `User ${form.email} created.`);
+    const payload = {
+      name: form.name,
+      email: form.email,
+      password: form.password,
+      role: form.role,
+      ...(me?.isSuperAdmin && form.companyId.trim() ? { companyId: form.companyId.trim().toUpperCase() } : {}),
+    };
+    run(async () => { await createUser(payload); setForm(EMPTY); }, `User ${form.email} created.`);
   };
 
   const resetPassword = (u) => {
@@ -34,7 +41,7 @@ export default function Users() {
 
   return (
     <>
-      <PageHeader title="Users" subtitle="Who can log in. Reviewers review candidates; admins can also delete records and manage users." />
+      <PageHeader title="Users" subtitle={`Users scoped to ${me?.isSuperAdmin ? "all companies (superadmin)" : (me?.companyId || "your company")}.`} />
 
       <form className="card" onSubmit={submit}>
         <h3><Icon name="userPlus" size={17} /> Add user</h3>
@@ -48,6 +55,11 @@ export default function Users() {
               <option value="ADMIN">Admin</option>
             </select>
           </label>
+          {me?.isSuperAdmin && (
+            <label>Company ID
+              <input placeholder={me?.companyId || "DEFAULT"} value={form.companyId} onChange={(e) => setForm((f) => ({ ...f, companyId: e.target.value.toUpperCase() }))} />
+            </label>
+          )}
         </div>
         <button className="btn primary mt" type="submit" disabled={busy}><Icon name="plus" size={15} />Add user</button>
       </form>
@@ -60,7 +72,7 @@ export default function Users() {
           <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>User</th><th>Role</th><th>Status</th><th>Last login</th><th /></tr>
+              <tr><th>User</th><th>Company</th><th>Role</th><th>Status</th><th>Last login</th><th /></tr>
             </thead>
             <tbody>
               {users.map((u) => {
@@ -76,6 +88,7 @@ export default function Users() {
                         </div>
                       </div>
                     </td>
+                    <td><Badge value={u.homeCompanyId || u.companyId || "DEFAULT"} tone="violet" label={u.homeCompanyId || u.companyId || "DEFAULT"} /></td>
                     <td>
                       <select style={{ width: "auto" }} value={u.role} disabled={busy || self}
                         onChange={(e) => run(() => updateUser(u._id, { role: e.target.value }), `Role of ${u.email} changed.`)}>

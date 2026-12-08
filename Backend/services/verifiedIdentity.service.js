@@ -121,6 +121,7 @@ const recordVerification = async ({
   const wasVerified = before?.status === "VERIFIED";
 
   const set = {
+    companyId: sr.companyId || undefined,
     platform: clean(sr.platform).toUpperCase(),
     profileUrl: url,
     profileId,
@@ -407,6 +408,7 @@ const applyVerifiedToRun = async ({ candidate, bgvRunId }) => {
 
     try {
       await SearchResult.create({
+        companyId: candidate.companyId || idn.companyId,
         bgvRun: bgvRunId,
         platform: idn.platform,
         profileUrl: idn.profileUrl,

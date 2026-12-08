@@ -10,6 +10,8 @@ const {
   getFinalResult,
   getRunPlatforms,
   setFinalResult,
+  reviewBgvRun,
+  pushRunToSheet,
   renormalizeBgvRun,
   enrichBgvRunImages,
 } = require("../controllers/bgvRun.controller");
@@ -53,6 +55,8 @@ router.get("/:id/platforms", getRunPlatforms);
 router.post("/:id/profiles", addProfileToRun);
 router.get("/:id/known-profiles", getKnownProfiles);
 router.post("/:id/final-result", setFinalResult);
+router.post("/:id/review", reviewBgvRun);
+router.post("/:id/push-sheet", pushRunToSheet);
 router.post("/:id/renormalize", renormalizeBgvRun);
 router.post("/:id/enrich-images", enrichBgvRunImages);
 router.get("/:id/report", getRunReport);

@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { DEFAULT_COMPANY_ID, normalizeCompanyId } = require("../utils/company");
 
 /**
  * Permanent, candidate-linked registry of profiles a HUMAN reviewer confirmed
@@ -33,6 +34,15 @@ const historySchema = new mongoose.Schema(
 
 const verifiedIdentitySchema = new mongoose.Schema(
   {
+    companyId: {
+      type: String,
+      required: true,
+      trim: true,
+      uppercase: true,
+      default: DEFAULT_COMPANY_ID,
+      set: (v) => normalizeCompanyId(v, { fallbackDefault: true }),
+      index: true,
+    },
     candidate: { type: mongoose.Schema.Types.ObjectId, ref: "Candidate", required: true },
 
     platform: { type: String, required: true, trim: true },

@@ -60,11 +60,29 @@ app.get("/api/health", (req, res) => {
 // ==========================================
 app.use("/api/auth", authRoutes);
 app.get("/api/google/callback", async (req, res) => {
-  if (!req.query.code || !req.query.state) return res.status(400).send("Google authorization was cancelled or incomplete.");
+  const defaultFrontend = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+  const oauth = require("./services/googleOAuth.service");
+  if (req.query.error) {
+    const errCode = String(req.query.error);
+    const msg =
+      errCode === "redirect_uri_mismatch"
+        ? `Google OAuth redirect_uri_mismatch. Add ${oauth.getRedirectUri()} to Authorized redirect URIs in Google Cloud Console.`
+        : `Google authorization returned: ${errCode}`;
+    console.error("[google-oauth] authorization error:", errCode);
+    return res.redirect(`${defaultFrontend}/sheet-import?google_error=${encodeURIComponent(msg)}`);
+  }
+  if (!req.query.code || !req.query.state) {
+    return res.redirect(`${defaultFrontend}/sheet-import?google_error=${encodeURIComponent("Google authorization was cancelled or incomplete.")}`);
+  }
   try {
-    await require("./services/googleOAuth.service").callback(String(req.query.code), String(req.query.state));
-    res.redirect((process.env.FRONTEND_URL || "http://localhost:5173") + "/sheet-import");
-  } catch { res.status(400).send("Google connection failed. Return to Sheets and reconnect."); }
+    const result = await oauth.callback(String(req.query.code), String(req.query.state));
+    const targetFrontend = (result?.frontendOrigin || defaultFrontend).replace(/\/+$/, "");
+    return res.redirect(`${targetFrontend}/sheet-import?google_connected=1`);
+  } catch (err) {
+    console.error("[google-oauth] callback failed:", err?.message || err);
+    const msg = err?.message || "Google connection failed. Return to Sheets and reconnect.";
+    return res.redirect(`${defaultFrontend}/sheet-import?google_error=${encodeURIComponent(msg)}`);
+  }
 });
 app.use("/api", requireAuth);
 app.use("/api/google", require("./routes/google.routes"));

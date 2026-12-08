@@ -4,12 +4,13 @@ const upload = require("../middleware/upload.middleware");
 
 const Candidate = require("../models/Candidate");
 const { isValidId } = require("../utils/http");
+const { withCompanyFilter, companyIdOf } = require("../utils/company");
 const router = express.Router();
 const fields = [{ name: "id_document", maxCount: 1 }, { name: "selfie", maxCount: 1 }];
 router.post(["/", "/candidate/:candidateId"], upload.fields(fields), async (req, res) => {
   const candidateId = req.params.candidateId;
   if (candidateId && !isValidId(candidateId)) return res.status(400).json({ errors: ["Invalid candidate ID"] });
-  if (candidateId && !await Candidate.exists({ _id: candidateId })) return res.status(404).json({ errors: ["Candidate not found"] });
+  if (candidateId && !await Candidate.exists(withCompanyFilter(companyIdOf(req), { _id: candidateId }))) return res.status(404).json({ errors: ["Candidate not found"] });
   const startedAt = new Date();
   const save = async (result) => {
     if (candidateId) await Candidate.updateOne({ _id: candidateId, $or: [{ "faceVerification.startedAt": { $lte: startedAt } }, { "faceVerification.startedAt": { $exists: false } }] }, { $set: { faceVerification: { ...result, startedAt, checkedAt: new Date(), checkedBy: req.user._id } } });

@@ -1,25 +1,12 @@
 "use strict";
 
 /**
- * Google Sheet -> Candidates -> (human review) -> sequential search queue.
+ * Google Sheet -> Candidates -> (human review / auto background queue) -> search queue.
  *
- * What happens, in order
- *   1. SYNC     the sheet is read (service account, read-only scope) on a timer
- *               and on demand. New rows become Candidates automatically; known
- *               rows are updated with FIELD-LEVEL rules (see applySourceUpdate).
- *   2. REVIEW   every imported candidate waits as REVIEW. Completeness is
- *               computed live from the stored candidate, so an edit is reflected
- *               immediately. NOTHING is searched at this point.
- *   3. CONFIRM  the reviewer confirms candidates (and, for incomplete / invalid
- *               data, explicitly acknowledges that).
- *   4. QUEUE    "start" puts confirmed candidates in a persistent queue. Workers
- *               take ONE candidate at a time (default concurrency 1), run the
- *               existing BGV run + search + matching pipeline, save, then pause
- *               before the next one.
- *
- * Guarantees: the sheet is only read; one source row = one candidate (unique
- * index); blanks never erase data; manual edits are never overwritten; nothing
- * is deleted; credentials stay server-side.
+ * Guarantees: one source row = one candidate per company (unique index);
+ * blanks never erase data; manual edits are never overwritten; duplicates
+ * within the same companyId are detected cleanly; every sync run writes a
+ * SheetSyncLog audit record; credentials stay server-side.
  */
 
 const crypto = require("crypto");
@@ -30,7 +17,10 @@ const Candidate = require("../models/Candidate");
 const BgvRun = require("../models/BgvRun");
 const SheetImportRow = require("../models/SheetImportRow");
 const SheetSyncState = require("../models/SheetSyncState");
+const SheetSyncLog = require("../models/SheetSyncLog");
 const map = require("../utils/sheetMapping");
+const { DEFAULT_COMPANY_ID, normalizeCompanyId, withCompanyFilter } = require("../utils/company");
+const verificationQueue = require("./verificationQueue.service");
 
 const SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -79,6 +69,7 @@ const getConfig = () => {
     credError,
     configured: Boolean(ref.id && creds),
     searchEnabled: String(process.env.SHEET_SEARCH_ENABLED || "true").toLowerCase() !== "false",
+    autoVerifyOnImport: String(process.env.SHEET_AUTO_VERIFY || "false").toLowerCase() === "true",
     pollMinutes: num("SHEET_SYNC_INTERVAL_MIN", 5),
     delayMs: num("SHEET_QUEUE_DELAY_MS", 2000),
     concurrency: Math.round(num("SHEET_QUEUE_CONCURRENCY", 1, { min: 1, max: 3 })),
@@ -160,13 +151,6 @@ const toDbValue = (field, v) => (field === "dateOfBirth" ? new Date(`${v}T00:00:
 const toDbArray = (field, arr) =>
   field === "experience" ? arr.map((x) => ({ ...x, ...(x.startDate ? { startDate: new Date(x.startDate) } : {}), ...(x.endDate ? { endDate: new Date(x.endDate) } : {}) })) : arr;
 
-/**
- * What may be written to an already-imported candidate when its source row changed.
- *  - a blank sheet value never changes anything
- *  - the candidate field is blank            -> filled
- *  - candidate value == last synced value    -> nobody edited it -> take the new sheet value
- *  - candidate value != last synced value    -> a human corrected it -> KEPT
- */
 const applySourceUpdate = (candidate, incoming, snapshot = {}) => {
   const set = {};
   const kept = [];
@@ -187,46 +171,136 @@ const applySourceUpdate = (candidate, incoming, snapshot = {}) => {
   return { set, kept };
 };
 
-// ---------------------------------------------------------------- duplicates across rows
-/** An existing candidate this row clearly describes: same e-mail, or same phone AND same name. Names alone never match. */
-const findExistingCandidate = async (c) => {
+// ---------------------------------------------------------------- duplicates across rows (tenant-scoped)
+const normIdNum = (v) => String(v || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/**
+ * Find an existing candidate in the SAME companyId matching by:
+ * 1. email (exact lowercase)
+ * 2. idNumber (normalized alphanumeric, min 4 chars)
+ * 3. phone (last 10 digits, min 7 digits)
+ */
+const findExistingCandidate = async (c, companyId = DEFAULT_COMPANY_ID) => {
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
+
   if (c.email) {
-    const byEmail = await Candidate.findOne({ email: c.email }).select("_id").lean();
+    const byEmail = await Candidate.findOne(withCompanyFilter(cid, { email: c.email })).select("_id").lean();
     if (byEmail) return { id: byEmail._id, reason: "same email" };
   }
+
+  const targetIdNum = normIdNum(c.idNumber);
+  if (targetIdNum.length >= 4) {
+    const withId = await Candidate.find(
+      withCompanyFilter(cid, { idNumber: { $exists: true, $ne: "" } })
+    )
+      .select("_id idNumber")
+      .limit(200)
+      .lean();
+    const idHit = withId.find((x) => normIdNum(x.idNumber) === targetIdNum);
+    if (idHit) return { id: idHit._id, reason: "same ID number" };
+  }
+
   const digits = map.clean(c.phone).replace(/\D/g, "");
   if (digits.length >= 7) {
     const tail = digits.slice(-10);
-    const sameName = await Candidate.find({ fullName: new RegExp(`^${c.fullName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"), phone: { $exists: true } }).select("_id phone").limit(20).lean();
-    const hit = sameName.find((x) => String(x.phone).replace(/\D/g, "").slice(-10) === tail);
-    if (hit) return { id: hit._id, reason: "same phone and name" };
+    const withPhone = await Candidate.find(
+      withCompanyFilter(cid, { phone: { $exists: true, $ne: "" } })
+    )
+      .select("_id phone")
+      .limit(500)
+      .lean();
+    const hit = withPhone.find((x) => String(x.phone).replace(/\D/g, "").slice(-10) === tail);
+    if (hit) return { id: hit._id, reason: "same phone" };
   }
+
   return null;
 };
 
 // ---------------------------------------------------------------- sync
-let syncing = false;
+const syncingKeys = new Set();
 
-const recordState = (cfg, tab, patch) =>
-  SheetSyncState.updateOne({ sheetId: cfg.sheetId || "injected" }, { $set: { tab, ...patch }, $setOnInsert: { sheetId: cfg.sheetId || "injected" } }, { upsert: true }).catch(() => {});
+const recordState = (cid, cfg, tab, patch) =>
+  SheetSyncState.updateOne(
+    { companyId: cid, sheetId: cfg.sheetId || "injected" },
+    { $set: { companyId: cid, tab, ...patch }, $setOnInsert: { sheetId: cfg.sheetId || "injected" } },
+    { upsert: true }
+  ).catch((e) => console.error("[sheet-sync] recordState failed:", e.message));
 
-const syncFromSheet = async ({ rows: injectedRows, tab: injectedTab, sourceId } = {}) => {
+const isHttpUrl = (v) => {
+  try {
+    const u = new URL(String(v || "").trim());
+    return ["http:", "https:"].includes(u.protocol);
+  } catch {
+    return false;
+  }
+};
+
+const syncFromSheet = async ({
+  rows: injectedRows,
+  tab: injectedTab,
+  sourceId,
+  companyId = DEFAULT_COMPANY_ID,
+  triggerType = "MANUAL",
+  triggeredBy = null,
+  triggeredByLabel = null,
+  autoVerify = null,
+  googleOwner = null,
+} = {}) => {
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
   const cfg = { ...getConfig(), ...(sourceId ? { sheetId: sourceId } : {}) };
   if (!injectedRows && !cfg.configured) {
     const e = new Error(cfg.credError || "Google Sheet import is not configured (GOOGLE_SHEET_ID and a service account are required)");
     e.code = "SHEET_CONFIG";
     throw e;
   }
-  if (syncing) {
+
+  const sheetId = cfg.sheetId || "injected";
+  const lockKey = `${cid}:${sheetId}`;
+  if (syncingKeys.has(lockKey)) {
     const e = new Error("A sync is already running");
     e.code = "SYNC_RUNNING";
     throw e;
   }
-  syncing = true;
+  syncingKeys.add(lockKey);
+
   const startedAt = new Date();
-  const summary = { sheetId: cfg.sheetId, tab: null, startedAt, totalRows: 0, imported: 0, alreadyImported: 0, updated: 0, linkedExisting: 0, skipped: [], error: null };
+  const summary = {
+    companyId: cid,
+    sheetId: cfg.sheetId,
+    tab: null,
+    startedAt,
+    totalRows: 0,
+    imported: 0,
+    alreadyImported: 0,
+    updated: 0,
+    linkedExisting: 0,
+    skippedDuplicates: 0,
+    failedCount: 0,
+    queuedJobs: 0,
+    syncLogId: null,
+    skipped: [],
+    error: null,
+  };
+
   let tab = injectedTab || null;
-  await recordState(cfg, tab, { lastAttemptAt: startedAt });
+  await recordState(cid, cfg, tab, { lastAttemptAt: startedAt });
+
+  const syncLog = await SheetSyncLog.create({
+    companyId: cid,
+    sheetId,
+    tab,
+    triggerType,
+    triggeredBy: triggeredBy || undefined,
+    triggeredByLabel: triggeredByLabel || undefined,
+    status: "RUNNING",
+    startedAt,
+  });
+  summary.syncLogId = syncLog._id;
+
+  const rowEvents = [];
+  const jobsToEnqueue = [];
+  const shouldAutoBgv = autoVerify === true || cfg.autoVerifyOnImport;
+
   try {
     let values;
     try {
@@ -237,15 +311,19 @@ const syncFromSheet = async ({ rows: injectedRows, tab: injectedTab, sourceId } 
       e.code = error?.code === "SHEET_CONFIG" ? "SHEET_CONFIG" : "SHEET_FETCH";
       throw e;
     }
+
     summary.tab = tab;
     const detected = map.detectHeaders(values);
     if (!detected) {
-      if (values.length < 2) { await finish(cfg, tab, summary); return summary; }
+      if (values.length < 2) {
+        await finish(cid, cfg, tab, summary, syncLog, rowEvents);
+        return summary;
+      }
       const e = new Error('Could not find a header row with a "Candidate name" / "Name" column in the first 10 rows.');
       e.code = "SHEET_CONFIG";
       throw e;
     }
-    const sheetId = cfg.sheetId || "injected";
+
     const dataRows = values.slice(detected.index + 1, detected.index + 1 + cfg.maxRows);
     summary.totalRows = dataRows.length;
 
@@ -255,28 +333,138 @@ const syncFromSheet = async ({ rows: injectedRows, tab: injectedTab, sourceId } 
       if (!row || !row.some((c) => map.clean(c))) continue;
       const mapped = map.mapRow(detected, row, { dateOrder: cfg.dateOrder });
       if (sourceId && mapped.rowKey) mapped.rowKey = JSON.stringify([tab, mapped.rowKey]);
-      if (mapped.error) { summary.skipped.push({ row: rowNumber, reason: mapped.error }); continue; }
+
+      if (mapped.error) {
+        summary.skipped.push({ row: rowNumber, reason: mapped.error });
+        summary.failedCount += 1;
+        rowEvents.push({
+          rowNumber,
+          outcome: "FAILED",
+          reason: mapped.error,
+          errors: [mapped.error],
+        });
+        continue;
+      }
+
+      const rowErrors = (mapped.invalid || []).map((x) => `${x.field}: ${x.reason}`);
+      if (mapped.candidate.idDocumentUrl && !isHttpUrl(mapped.candidate.idDocumentUrl)) {
+        rowErrors.push("idDocumentUrl: invalid image URL");
+      }
+      if (mapped.candidate.selfieUrl && !isHttpUrl(mapped.candidate.selfieUrl)) {
+        rowErrors.push("selfieUrl: invalid image URL");
+      }
+
       try {
-        await importRow({ cfg, sheetId, tab, rowNumber, mapped, summary });
+        const res = await importRow({
+          companyId: cid,
+          cfg,
+          sheetId,
+          tab,
+          rowNumber,
+          mapped,
+          summary,
+          googleOwner,
+        });
+
+        if (res?.event) {
+          rowEvents.push({
+            ...res.event,
+            ...(rowErrors.length ? { errors: rowErrors } : {}),
+          });
+        }
+
+        if (res?.candidateId && (res.created || res.updated)) {
+          const hasDocs = Boolean(mapped.candidate.idDocumentUrl || mapped.candidate.selfieUrl);
+          if (hasDocs || shouldAutoBgv) {
+            jobsToEnqueue.push({
+              companyId: cid,
+              candidateId: res.candidateId,
+              syncLogId: syncLog._id,
+              rowNumber,
+              jobId: mapped.jobId || undefined,
+              runDocumentCheck: hasDocs,
+              runFaceCheck: hasDocs,
+              runBgvSearch: shouldAutoBgv,
+              idempotencyKey: `sync:${syncLog._id}:cand:${res.candidateId}`,
+            });
+          }
+        }
       } catch (e) {
-        summary.skipped.push({ row: rowNumber, reason: e?.name === "ValidationError" ? "invalid candidate data" : "could not be saved" });
+        const reason = e?.name === "ValidationError" ? "invalid candidate data" : "could not be saved";
+        summary.skipped.push({ row: rowNumber, reason });
+        summary.failedCount += 1;
+        rowEvents.push({
+          rowNumber,
+          jobId: mapped.jobId || undefined,
+          candidateName: mapped.candidate?.fullName,
+          email: mapped.candidate?.email,
+          outcome: "FAILED",
+          reason,
+          errors: [reason, ...rowErrors],
+        });
       }
     }
-    await finish(cfg, tab, summary);
+
+    if (jobsToEnqueue.length) {
+      const qRes = await verificationQueue.enqueuePostImportJobs(jobsToEnqueue);
+      summary.queuedJobs = qRes.enqueued;
+    }
+
+    await finish(cid, cfg, tab, summary, syncLog, rowEvents);
     return summary;
   } catch (error) {
     summary.error = error.message;
     summary.finishedAt = new Date();
-    await recordState(cfg, tab, { lastError: error.message, lastSummary: summary });
+    await recordState(cid, cfg, tab, { lastError: error.message, lastSummary: summary });
+    await SheetSyncLog.updateOne(
+      { _id: syncLog._id },
+      {
+        $set: {
+          tab,
+          status: "FAILED",
+          finishedAt: summary.finishedAt,
+          totalRows: summary.totalRows,
+          importedCount: summary.imported,
+          updatedCount: summary.updated,
+          skippedDuplicateCount: summary.linkedExisting,
+          alreadyImportedCount: summary.alreadyImported,
+          failedCount: summary.failedCount,
+          queuedCount: summary.queuedJobs,
+          error: error.message,
+          rowEvents: rowEvents.slice(0, 500),
+        },
+      }
+    ).catch(() => {});
     throw error;
   } finally {
-    syncing = false;
+    syncingKeys.delete(lockKey);
   }
 };
 
-const finish = async (cfg, tab, summary) => {
+const finish = async (cid, cfg, tab, summary, syncLog, rowEvents) => {
   summary.finishedAt = new Date();
-  await recordState(cfg, tab, { lastSuccessAt: summary.finishedAt, lastError: null, lastSummary: summary });
+  summary.skippedDuplicates = summary.linkedExisting;
+  await recordState(cid, cfg, tab, { lastSuccessAt: summary.finishedAt, lastError: null, lastSummary: summary });
+  if (syncLog) {
+    await SheetSyncLog.updateOne(
+      { _id: syncLog._id },
+      {
+        $set: {
+          tab,
+          status: "COMPLETED",
+          finishedAt: summary.finishedAt,
+          totalRows: summary.totalRows,
+          importedCount: summary.imported,
+          updatedCount: summary.updated,
+          skippedDuplicateCount: summary.linkedExisting,
+          alreadyImportedCount: summary.alreadyImported,
+          failedCount: summary.failedCount,
+          queuedCount: summary.queuedJobs,
+          rowEvents: rowEvents.slice(0, 500),
+        },
+      }
+    ).catch(() => {});
+  }
 };
 
 const sourceOf = (cfg, tab, rowNumber, mapped, extra = {}) => ({
@@ -288,18 +476,27 @@ const sourceOf = (cfg, tab, rowNumber, mapped, extra = {}) => ({
   ...extra,
 });
 
-const importRow = async ({ cfg, sheetId, tab, rowNumber, mapped, summary }) => {
+const importRow = async ({ companyId, cfg, sheetId, tab, rowNumber, mapped, summary, googleOwner }) => {
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
   const { rowKey, candidate: data } = mapped;
   const hash = map.hashOf(data, mapped.source);
-  let row = await SheetImportRow.findOne({ sheetId, rowKey });
+  let row = await SheetImportRow.findOne({ companyId: cid, sheetId, rowKey });
 
   if (!row) {
-    // claim the source row (unique index): a parallel / repeated sync loses here
     try {
-      row = await SheetImportRow.create({ sheetId, tab, rowKey, jobId: mapped.jobId || undefined, rowNumber, status: "CLAIMED", lastSeenAt: new Date() });
+      row = await SheetImportRow.create({
+        companyId: cid,
+        sheetId,
+        tab,
+        rowKey,
+        jobId: mapped.jobId || undefined,
+        rowNumber,
+        status: "CLAIMED",
+        lastSeenAt: new Date(),
+      });
     } catch (e) {
       if (e?.code !== 11000) throw e;
-      row = await SheetImportRow.findOne({ sheetId, rowKey });
+      row = await SheetImportRow.findOne({ companyId: cid, sheetId, rowKey });
     }
   }
 
@@ -310,32 +507,114 @@ const importRow = async ({ cfg, sheetId, tab, rowNumber, mapped, summary }) => {
       const cand = await Candidate.findById(row.candidate).lean();
       if (cand) {
         const { set } = applySourceUpdate(cand, data, row.snapshot || {});
-        set["sheetSource"] = { ...(cand.sheetSource || {}), ...sourceOf(cfg, tab, rowNumber, mapped), importedAt: cand.sheetSource?.importedAt, lastSyncedAt: new Date() };
+        set["sheetSource"] = {
+          ...(cand.sheetSource || {}),
+          ...sourceOf(cfg, tab, rowNumber, mapped),
+          importedAt: cand.sheetSource?.importedAt,
+          lastSyncedAt: new Date(),
+        };
+        if (googleOwner && !cand.documentGoogleOwner) set.documentGoogleOwner = googleOwner;
         await Candidate.updateOne({ _id: cand._id }, { $set: set });
-        await SheetImportRow.updateOne({ _id: row._id }, { $set: { sourceHash: hash, snapshot: data, lastUpdatedFromSourceAt: new Date() } });
+        await SheetImportRow.updateOne(
+          { _id: row._id },
+          { $set: { sourceHash: hash, snapshot: data, lastUpdatedFromSourceAt: new Date() } }
+        );
         summary.updated += 1;
+        return {
+          candidateId: cand._id,
+          updated: true,
+          event: {
+            rowNumber,
+            jobId: mapped.jobId || undefined,
+            candidateId: cand._id,
+            candidateName: cand.fullName,
+            email: cand.email,
+            outcome: "UPDATED",
+            reason: "Updated changed fields from sheet",
+          },
+        };
       }
     }
-    return;
+    return { candidateId: row.candidate, updated: false };
   }
 
-  // brand-new source row (status CLAIMED): link to an existing person, or create
-  const existing = await findExistingCandidate(data);
+  // brand-new source row (status CLAIMED): link to an existing person within the same company, or create
+  const existing = await findExistingCandidate(data, cid);
   if (existing) {
-    await SheetImportRow.updateOne({ _id: row._id }, { $set: { candidate: existing.id, status: "LINKED_EXISTING", duplicateReason: existing.reason, importedAt: new Date(), sourceHash: hash, searchStatus: "REVIEW" } });
+    await SheetImportRow.updateOne(
+      { _id: row._id },
+      {
+        $set: {
+          candidate: existing.id,
+          status: "LINKED_EXISTING",
+          duplicateReason: existing.reason,
+          importedAt: new Date(),
+          sourceHash: hash,
+          searchStatus: "REVIEW",
+        },
+      }
+    );
+    // Safely fill any blank fields on the existing candidate from this row
+    const existingCand = await Candidate.findById(existing.id).lean();
+    if (existingCand) {
+      const { set } = applySourceUpdate(existingCand, data, {});
+      if (Object.keys(set).length) {
+        await Candidate.updateOne({ _id: existing.id }, { $set: set });
+      }
+    }
     summary.linkedExisting += 1;
-    return;
+    summary.skippedDuplicates += 1;
+    return {
+      candidateId: existing.id,
+      duplicate: true,
+      event: {
+        rowNumber,
+        jobId: mapped.jobId || undefined,
+        candidateId: existing.id,
+        candidateName: data.fullName,
+        email: data.email,
+        outcome: "DUPLICATE_LINKED",
+        reason: `Duplicate matched existing candidate (${existing.reason})`,
+      },
+    };
   }
+
   try {
     const created = await Candidate.create({
       ...data,
+      companyId: cid,
+      ...(googleOwner ? { documentGoogleOwner: googleOwner } : {}),
       ...(data.dateOfBirth ? { dateOfBirth: new Date(`${data.dateOfBirth}T00:00:00.000Z`) } : {}),
       ...(data.experience ? { experience: toDbArray("experience", data.experience) } : {}),
       verificationStatus: "INPUT_REVIEW",
       sheetSource: sourceOf(cfg, tab, rowNumber, mapped, { importedAt: new Date(), lastSyncedAt: new Date() }),
     });
-    await SheetImportRow.updateOne({ _id: row._id }, { $set: { candidate: created._id, status: "IMPORTED", importedAt: new Date(), sourceHash: hash, snapshot: data, searchStatus: "REVIEW" } });
+    await SheetImportRow.updateOne(
+      { _id: row._id },
+      {
+        $set: {
+          candidate: created._id,
+          status: "IMPORTED",
+          importedAt: new Date(),
+          sourceHash: hash,
+          snapshot: data,
+          searchStatus: "REVIEW",
+        },
+      }
+    );
     summary.imported += 1;
+    return {
+      candidateId: created._id,
+      created: true,
+      event: {
+        rowNumber,
+        jobId: mapped.jobId || undefined,
+        candidateId: created._id,
+        candidateName: created.fullName,
+        email: created.email,
+        outcome: "IMPORTED",
+      },
+    };
   } catch (e) {
     // release the claim so the row is retried on the next sync
     await SheetImportRow.deleteOne({ _id: row._id, status: "CLAIMED" });
@@ -346,24 +625,40 @@ const importRow = async ({ cfg, sheetId, tab, rowNumber, mapped, summary }) => {
 // ---------------------------------------------------------------- listing (completeness is computed live)
 const labelOf = (req) => map.clean(req?.user?.name || req?.user?.email) || "reviewer";
 
-const listItems = async ({ limit = 500, page = 1, allSources = false } = {}) => {
+const listItems = async ({ companyId = DEFAULT_COMPANY_ID, limit = 500, page = 1, allSources = false } = {}) => {
   const cfg = getConfig();
-  const rows = await SheetImportRow.find(cfg.sheetId && !allSources ? { sheetId: cfg.sheetId } : {}).sort({ sheetId: 1, rowNumber: 1, _id: 1 }).skip((Math.max(1, Number(page) || 1) - 1) * Math.max(1, Math.min(Number(limit) || 500, 2000))).limit(Math.max(1, Math.min(Number(limit) || 500, 2000))).lean();
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
+  const baseFilter = cfg.sheetId && !allSources ? { sheetId: cfg.sheetId } : {};
+  const filter = withCompanyFilter(cid, baseFilter);
+
+  const rows = await SheetImportRow.find(filter)
+    .sort({ sheetId: 1, rowNumber: 1, _id: 1 })
+    .skip((Math.max(1, Number(page) || 1) - 1) * Math.max(1, Math.min(Number(limit) || 500, 2000)))
+    .limit(Math.max(1, Math.min(Number(limit) || 500, 2000)))
+    .lean();
+
   const cands = await Candidate.find({ _id: { $in: rows.map((r) => r.candidate).filter(Boolean) } }).lean();
   const byId = new Map(cands.map((c) => [String(c._id), c]));
-  const queued = rows.filter((r) => r.searchStatus === "QUEUED").sort((a, b) => new Date(a.queuedAt) - new Date(b.queuedAt));
+  const queued = rows
+    .filter((r) => r.searchStatus === "QUEUED")
+    .sort((a, b) => new Date(a.queuedAt) - new Date(b.queuedAt));
   const position = new Map(queued.map((r, i) => [String(r._id), i + 1]));
+
   return rows.map((r) => {
     const c = byId.get(String(r.candidate));
     const completeness = c ? map.assessCompleteness(c, c.sheetSource) : null;
     return {
       id: r._id,
+      companyId: r.companyId || cid,
       rowNumber: r.rowNumber,
       jobId: r.jobId || c?.sheetSource?.jobId || null,
       candidateId: c?._id || null,
       name: c?.fullName || null,
       email: c?.email || null,
       faceStatus: c?.faceVerification?.status || "PENDING",
+      documentStatus: c?.documentVerification?.status || "PENDING",
+      reviewerDecision: c?.reviewerDecision || null,
+      sheetWriteBack: c?.sheetWriteBack || null,
       importStatus: r.status,
       duplicateReason: r.duplicateReason || null,
       sourceDuplicateStatus: c?.sheetSource?.duplicateStatus || null,
@@ -384,14 +679,22 @@ const listItems = async ({ limit = 500, page = 1, allSources = false } = {}) => 
   });
 };
 
-const getStatus = async () => {
+const getStatus = async ({ companyId = DEFAULT_COMPANY_ID } = {}) => {
   const cfg = getConfig();
-  const [state, counts, running] = await Promise.all([
-    cfg.sheetId ? SheetSyncState.findOne({ sheetId: cfg.sheetId }).lean() : null,
-    SheetImportRow.find(cfg.sheetId ? { sheetId: cfg.sheetId } : {}).select("searchStatus confirmedAt").lean(),
-    SheetImportRow.find({ searchStatus: "RUNNING" }).populate("candidate", "fullName").limit(3).lean(),
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
+  const rowFilter = withCompanyFilter(cid, cfg.sheetId ? { sheetId: cfg.sheetId } : {});
+  const stateFilter = cfg.sheetId ? withCompanyFilter(cid, { sheetId: cfg.sheetId }) : withCompanyFilter(cid);
+
+  const [state, counts, running, latestSyncLog, jobSummary] = await Promise.all([
+    SheetSyncState.findOne(stateFilter).sort({ updatedAt: -1 }).lean(),
+    SheetImportRow.find(rowFilter).select("searchStatus confirmedAt").lean(),
+    SheetImportRow.find(withCompanyFilter(cid, { searchStatus: "RUNNING" })).populate("candidate", "fullName").limit(3).lean(),
+    SheetSyncLog.findOne(withCompanyFilter(cid)).sort({ startedAt: -1 }).lean(),
+    verificationQueue.getQueueStatusAndJobs({ companyId: cid, limit: 1 }),
   ]);
-  const n = (status, confirmed) => counts.filter((x) => x.searchStatus === status && (confirmed === undefined || Boolean(x.confirmedAt) === confirmed)).length;
+
+  const n = (status, confirmed) =>
+    counts.filter((x) => x.searchStatus === status && (confirmed === undefined || Boolean(x.confirmedAt) === confirmed)).length;
   const queue = {
     review: n("REVIEW"),
     reviewConfirmed: n("REVIEW", true),
@@ -402,7 +705,11 @@ const getStatus = async () => {
     current: running.map((r) => ({ candidateId: r.candidate?._id || null, name: r.candidate?.fullName || null, bgvRun: r.bgvRun || null })),
   };
   queue.total = queue.review + queue.queued + queue.running + queue.done + queue.failed;
+
+  const isSyncing = [...syncingKeys].some((k) => k.startsWith(`${cid}:`));
+
   return {
+    companyId: cid,
     configured: cfg.configured,
     problem: cfg.configured ? null : cfg.credError || (!cfg.sheetId ? "GOOGLE_SHEET_ID is not set" : "Service-account credentials are not set"),
     shareSheetWith: cfg.creds?.email || null,
@@ -412,31 +719,50 @@ const getStatus = async () => {
     searchEnabled: cfg.searchEnabled,
     queueDelayMs: cfg.delayMs,
     queueConcurrency: cfg.concurrency,
-    syncing,
+    syncing: isSyncing,
     lastAttemptAt: state?.lastAttemptAt || null,
     lastSuccessAt: state?.lastSuccessAt || null,
     lastError: state?.lastError || null,
     lastSummary: state?.lastSummary || null,
+    latestSyncLog,
+    verificationQueue: jobSummary.summary,
     queue,
     message: queue.review > 0 ? "Candidate data imported. Please review completeness before starting searches." : null,
   };
 };
 
+const listSyncLogs = async ({ companyId = DEFAULT_COMPANY_ID, page = 1, limit = 25 } = {}) => {
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
+  const pg = Math.max(1, Number(page) || 1);
+  const lim = Math.min(Math.max(1, Number(limit) || 25), 100);
+  const filter = withCompanyFilter(cid);
+  const [logs, total] = await Promise.all([
+    SheetSyncLog.find(filter)
+      .sort({ startedAt: -1 })
+      .skip((pg - 1) * lim)
+      .limit(lim)
+      .lean(),
+    SheetSyncLog.countDocuments(filter),
+  ]);
+  return { logs, total, page: pg, limit: lim };
+};
+
+const getSyncLogById = async ({ id, companyId = DEFAULT_COMPANY_ID }) => {
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
+  return SheetSyncLog.findOne(withCompanyFilter(cid, { _id: id })).lean();
+};
+
 // ---------------------------------------------------------------- review actions
 const blocking = (a) => a.level === "INCOMPLETE" || a.invalid.length > 0;
 
-/**
- * Confirm candidates. COMPLETE / SEARCHABLE candidates are confirmed directly.
- * INCOMPLETE ones and ones with invalid values need `acknowledgeIncomplete: true`
- * ("Search with incomplete data"); without it they are reported, not confirmed.
- */
-const confirmCandidates = async ({ candidateIds, acknowledgeIncomplete = false, by = "reviewer" }) => {
+const confirmCandidates = async ({ candidateIds, acknowledgeIncomplete = false, by = "reviewer", companyId = DEFAULT_COMPANY_ID }) => {
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
   const out = { confirmed: [], needsAcknowledgement: [], notFound: [], notReviewable: [] };
   for (const id of candidateIds) {
-    const row = await SheetImportRow.findOne({ candidate: id });
+    const row = await SheetImportRow.findOne(withCompanyFilter(cid, { candidate: id }));
     if (!row) { out.notFound.push(String(id)); continue; }
     if (row.searchStatus !== "REVIEW") { out.notReviewable.push({ candidateId: String(id), status: row.searchStatus }); continue; }
-    const cand = await Candidate.findById(id).lean();
+    const cand = await Candidate.findOne(withCompanyFilter(cid, { _id: id })).lean();
     if (!cand) { out.notFound.push(String(id)); continue; }
     const a = map.assessCompleteness(cand, cand.sheetSource);
     if (blocking(a) && !acknowledgeIncomplete) {
@@ -450,67 +776,79 @@ const confirmCandidates = async ({ candidateIds, acknowledgeIncomplete = false, 
   return out;
 };
 
-const unconfirmCandidates = async ({ candidateIds }) => {
-  const r = await SheetImportRow.updateMany({ candidate: { $in: candidateIds }, searchStatus: "REVIEW" }, { $unset: { confirmedAt: 1, confirmedBy: 1 }, $set: { incompleteOverride: false } });
+const unconfirmCandidates = async ({ candidateIds, companyId = DEFAULT_COMPANY_ID }) => {
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
+  const r = await SheetImportRow.updateMany(
+    withCompanyFilter(cid, { candidate: { $in: candidateIds }, searchStatus: "REVIEW" }),
+    { $unset: { confirmedAt: 1, confirmedBy: 1 }, $set: { incompleteOverride: false } }
+  );
   return { updated: r.modifiedCount ?? r.nModified ?? 0 };
 };
 
-/** Put confirmed candidates in the queue. Unconfirmed ones can never enter. */
-const startQueue = async ({ candidateIds } = {}) => {
+const startQueue = async ({ candidateIds, companyId = DEFAULT_COMPANY_ID } = {}) => {
   const cfg = getConfig();
   if (!cfg.searchEnabled) {
     const e = new Error("Searching is switched off (SHEET_SEARCH_ENABLED=false)");
     e.code = "SEARCH_DISABLED";
     throw e;
   }
-  const filter = { searchStatus: "REVIEW", confirmedAt: { $exists: true } };
-  if (candidateIds?.length) filter.candidate = { $in: candidateIds };
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
+  const baseFilter = { searchStatus: "REVIEW", confirmedAt: { $exists: true } };
+  if (candidateIds?.length) baseFilter.candidate = { $in: candidateIds };
+  const filter = withCompanyFilter(cid, baseFilter);
   const rows = await SheetImportRow.find(filter).sort({ rowNumber: 1 }).select("_id").lean();
   let t = Date.now();
   let queued = 0;
   for (const r of rows) {
-    // atomic: only a still-REVIEW, confirmed row can be queued (no double queueing)
-    const res = await SheetImportRow.updateOne({ _id: r._id, searchStatus: "REVIEW", confirmedAt: { $exists: true } }, { $set: { searchStatus: "QUEUED", queuedAt: new Date(t++), searchError: undefined } });
+    const res = await SheetImportRow.updateOne(
+      { _id: r._id, searchStatus: "REVIEW", confirmedAt: { $exists: true } },
+      { $set: { searchStatus: "QUEUED", queuedAt: new Date(t++), searchError: undefined } }
+    );
     if (res.modifiedCount ?? res.nModified) queued += 1;
   }
-  const skippedUnconfirmed = candidateIds?.length ? await SheetImportRow.countDocuments({ candidate: { $in: candidateIds }, searchStatus: "REVIEW", confirmedAt: { $exists: false } }) : 0;
+  const skippedUnconfirmed = candidateIds?.length
+    ? await SheetImportRow.countDocuments(
+        withCompanyFilter(cid, { candidate: { $in: candidateIds }, searchStatus: "REVIEW", confirmedAt: { $exists: false } })
+      )
+    : 0;
   if (queued) startWorkers();
   return { queued, skippedUnconfirmed };
 };
 
-const retryFailed = async ({ candidateIds } = {}) => {
+const retryFailed = async ({ candidateIds, companyId = DEFAULT_COMPANY_ID } = {}) => {
   const cfg = getConfig();
   if (!cfg.searchEnabled) { const e = new Error("Searching is switched off (SHEET_SEARCH_ENABLED=false)"); e.code = "SEARCH_DISABLED"; throw e; }
-  const filter = { searchStatus: "FAILED" };
-  if (candidateIds?.length) filter.candidate = { $in: candidateIds };
-  const r = await SheetImportRow.updateMany(filter, { $set: { searchStatus: "QUEUED", queuedAt: new Date(), searchError: undefined } });
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
+  const baseFilter = { searchStatus: "FAILED" };
+  if (candidateIds?.length) baseFilter.candidate = { $in: candidateIds };
+  const r = await SheetImportRow.updateMany(withCompanyFilter(cid, baseFilter), { $set: { searchStatus: "QUEUED", queuedAt: new Date(), searchError: undefined } });
   const retried = r.modifiedCount ?? r.nModified ?? 0;
   if (retried) startWorkers();
   return { retried };
 };
 
-/** Take waiting candidates out of the queue again (running ones finish). */
-const cancelQueued = async ({ candidateIds } = {}) => {
-  const filter = { searchStatus: "QUEUED" };
-  if (candidateIds?.length) filter.candidate = { $in: candidateIds };
-  const r = await SheetImportRow.updateMany(filter, { $set: { searchStatus: "REVIEW" } });
+const cancelQueued = async ({ candidateIds, companyId = DEFAULT_COMPANY_ID } = {}) => {
+  const cid = normalizeCompanyId(companyId, { fallbackDefault: true });
+  const baseFilter = { searchStatus: "QUEUED" };
+  if (candidateIds?.length) baseFilter.candidate = { $in: candidateIds };
+  const r = await SheetImportRow.updateMany(withCompanyFilter(cid, baseFilter), { $set: { searchStatus: "REVIEW" } });
   return { cancelled: r.modifiedCount ?? r.nModified ?? 0 };
 };
 
 // ---------------------------------------------------------------- the queue (one candidate at a time)
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const workers = new Set();
-const active = new Set(); // in-process guard on top of the atomic DB claim
+const active = new Set();
 
-// Reuse the existing controllers (same logging, locking, matching, evidence) instead of a second pipeline.
-const callHandler = (handler, { params = {}, body = {} } = {}) =>
+const callHandler = (handler, { params = {}, body = {}, companyId = DEFAULT_COMPANY_ID } = {}) =>
   new Promise((resolve) => {
     const res = {
       statusCode: 200,
       status(c) { this.statusCode = c; return this; },
       json(b) { resolve({ status: this.statusCode, body: b }); return this; },
     };
-    Promise.resolve(handler({ params, body, query: {}, headers: {}, user: null }, res)).catch((e) => resolve({ status: 500, body: { message: e.message } }));
+    Promise.resolve(handler({ params, body, query: {}, headers: {}, user: null, companyId }, res))
+      .catch((e) => resolve({ status: 500, body: { message: e.message } }));
   });
 
 const processOne = async (row) => {
@@ -518,23 +856,29 @@ const processOne = async (row) => {
   let runId = row.bgvRun;
   if (runId && !(await BgvRun.exists({ _id: runId }))) runId = null;
   if (!runId) {
-    const created = await callHandler(createBgvRun, { body: { candidateId: String(row.candidate) } });
+    const created = await callHandler(createBgvRun, {
+      body: { candidateId: String(row.candidate) },
+      companyId: row.companyId || DEFAULT_COMPANY_ID,
+    });
     if (created.status >= 300) throw new Error(created.body?.message || "could not create the BGV run");
     runId = created.body.data._id;
     await SheetImportRow.updateOne({ _id: row._id }, { $set: { bgvRun: runId } });
   }
-  const searched = await callHandler(searchBgvRun, { params: { id: String(runId) } });
+  const searched = await callHandler(searchBgvRun, {
+    params: { id: String(runId) },
+    companyId: row.companyId || DEFAULT_COMPANY_ID,
+  });
   if (searched.status >= 300) throw new Error(searched.body?.message || "search failed");
-  // "done" only when the run really finished and its results are saved
   const after = await BgvRun.findById(runId).select("status error").lean();
-  if (!after || ["FAILED", "SEARCHING", "MATCHING"].includes(after.status)) throw new Error(after?.error?.message || `run ended as ${after?.status || "missing"}`);
+  if (!after || ["FAILED", "SEARCHING", "MATCHING"].includes(after.status)) {
+    throw new Error(after?.error?.message || `run ended as ${after?.status || "missing"}`);
+  }
 };
 
 const workerLoop = async () => {
   for (;;) {
     const cfg = getConfig();
     if (!cfg.searchEnabled) return;
-    // atomic claim: two workers can never take the same candidate
     const row = await SheetImportRow.findOneAndUpdate(
       { searchStatus: "QUEUED" },
       { $set: { searchStatus: "RUNNING", searchStartedAt: new Date(), searchError: undefined }, $inc: { attempts: 1 } },
@@ -562,7 +906,6 @@ const startWorkers = () => {
       .catch((e) => console.error("[sheet-queue]", e.message))
       .finally(() => {
         workers.delete(p);
-        // something queued while the worker was finishing must not be left waiting
         if (!workers.size) SheetImportRow.exists({ searchStatus: "QUEUED" }).then((x) => x && getConfig().searchEnabled && startWorkers()).catch(() => {});
       });
     workers.add(p);
@@ -572,7 +915,6 @@ const waitIdle = async () => {
   while (workers.size) await Promise.all([...workers]);
 };
 
-/** After a restart: searches that were mid-flight go back to the queue; their half-finished run is closed as FAILED (history kept). */
 const resumeQueue = async () => {
   const stuck = await SheetImportRow.find({ searchStatus: "RUNNING" }).select("_id bgvRun").lean();
   for (const r of stuck) {
@@ -586,11 +928,12 @@ const resumeQueue = async () => {
 // ---------------------------------------------------------------- polling
 const startAutoSync = () => {
   resumeQueue().catch((e) => console.error("[sheet-queue] resume failed:", e.message));
+  verificationQueue.resumeQueue().catch((e) => console.error("[verification-queue] resume failed:", e.message));
   const cfg = getConfig();
   if (cfg.pollMinutes <= 0 || !cfg.configured) return null;
   const tick = () =>
-    syncFromSheet()
-      .then((s) => (s.imported || s.updated) && console.log(`[sheet-sync] ${s.imported} new, ${s.updated} updated (nothing is searched before you confirm)`))
+    syncFromSheet({ triggerType: "POLL", triggeredByLabel: "Scheduled service-account poll" })
+      .then((s) => (s.imported || s.updated) && console.log(`[sheet-sync] ${s.imported} new, ${s.updated} updated`))
       .catch((e) => e.code !== "SYNC_RUNNING" && console.error("[sheet-sync] failed:", e.message));
   const timer = setInterval(tick, Math.max(cfg.pollMinutes, 1) * 60 * 1000);
   timer.unref?.();
@@ -601,10 +944,27 @@ const startAutoSync = () => {
 
 const _resetForTests = () => {
   tokenCache = { token: null, exp: 0, email: null };
-  syncing = false;
+  syncingKeys.clear();
 };
 
 module.exports = {
-  syncFromSheet, getStatus, listItems, confirmCandidates, unconfirmCandidates, startQueue, retryFailed, cancelQueued,
-  resumeQueue, startAutoSync, waitIdle, applySourceUpdate, sheetIdFrom, parseSheetRef, labelOf, _resetForTests,
+  syncFromSheet,
+  getStatus,
+  listItems,
+  listSyncLogs,
+  getSyncLogById,
+  confirmCandidates,
+  unconfirmCandidates,
+  startQueue,
+  retryFailed,
+  cancelQueued,
+  resumeQueue,
+  startAutoSync,
+  waitIdle,
+  applySourceUpdate,
+  findExistingCandidate,
+  sheetIdFrom,
+  parseSheetRef,
+  labelOf,
+  _resetForTests,
 };

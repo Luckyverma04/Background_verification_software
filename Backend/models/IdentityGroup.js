@@ -1,7 +1,17 @@
 const mongoose = require("mongoose");
+const { DEFAULT_COMPANY_ID, normalizeCompanyId } = require("../utils/company");
 
 const identityGroupSchema = new mongoose.Schema(
   {
+    companyId: {
+      type: String,
+      required: true,
+      trim: true,
+      uppercase: true,
+      default: DEFAULT_COMPANY_ID,
+      set: (v) => normalizeCompanyId(v, { fallbackDefault: true }),
+      index: true,
+    },
     bgvRun: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "BgvRun",

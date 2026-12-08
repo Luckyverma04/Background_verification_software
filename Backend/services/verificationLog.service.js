@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 
 const VerificationLog = require("../models/VerificationLog");
+const { DEFAULT_COMPANY_ID, normalizeCompanyId, withCompanyFilter } = require("../utils/company");
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(String(id));
 
@@ -11,6 +12,7 @@ const isValidId = (id) => mongoose.Types.ObjectId.isValid(String(id));
  * key already exists it is returned instead of creating a duplicate.
  */
 const createVerificationLog = async ({
+  companyId,
   bgvRun,
   candidate,
   action,
@@ -21,10 +23,6 @@ const createVerificationLog = async ({
   metadata = {},
   idempotencyKey,
 }) => {
-  if (!bgvRun) {
-    throw new Error("bgvRun is required");
-  }
-
   if (!candidate) {
     throw new Error("candidate is required");
   }
@@ -38,9 +36,17 @@ const createVerificationLog = async ({
     if (existing) return existing;
   }
 
+  let resolvedCompanyId = companyId ? normalizeCompanyId(companyId) : "";
+  if (!resolvedCompanyId && candidate) {
+    const Candidate = require("../models/Candidate");
+    const c = await Candidate.findById(candidate).select("companyId").lean();
+    resolvedCompanyId = normalizeCompanyId(c?.companyId, { fallbackDefault: true });
+  }
+
   try {
     return await VerificationLog.create({
-      bgvRun,
+      companyId: resolvedCompanyId || DEFAULT_COMPANY_ID,
+      ...(bgvRun ? { bgvRun } : {}),
       candidate,
       action,
       previousStatus,
@@ -69,7 +75,10 @@ const createVerificationLog = async ({
  */
 const logEvent = async (event) => {
   try {
-    if (!event?.bgvRun || !event?.candidate) return null;
+    if (!event?.candidate) return null;
+    if (!event?.bgvRun && !["REVIEWER_APPROVED", "REVIEWER_REJECTED", "REVIEWER_NEEDS_REVIEW", "DOCUMENT_VERIFIED", "FACE_VERIFIED", "SHEET_WRITEBACK", "SHEET_WRITEBACK_FAILED"].includes(event.action)) {
+      return null;
+    }
     return await createVerificationLog(event);
   } catch (error) {
     console.error(
@@ -80,17 +89,31 @@ const logEvent = async (event) => {
   }
 };
 
-const getVerificationLogsByRun = async (bgvRunId) => {
-  return VerificationLog.find({
-    bgvRun: bgvRunId,
-  })
+const getVerificationLogsByRun = async (bgvRunId, companyId = null) => {
+  const filter = companyId
+    ? withCompanyFilter(companyId, { bgvRun: bgvRunId })
+    : { bgvRun: bgvRunId };
+  return VerificationLog.find(filter)
     .populate("candidate", "fullName email phone")
     .populate("performedBy", "name email")
     .sort({ createdAt: -1 });
 };
 
-const getVerificationLogById = async (logId) => {
-  return VerificationLog.findById(logId)
+const getVerificationLogsByCandidate = async (candidateId, companyId = null) => {
+  const filter = companyId
+    ? withCompanyFilter(companyId, { candidate: candidateId })
+    : { candidate: candidateId };
+  return VerificationLog.find(filter)
+    .populate("candidate", "fullName email phone")
+    .populate("performedBy", "name email")
+    .sort({ createdAt: -1 });
+};
+
+const getVerificationLogById = async (logId, companyId = null) => {
+  const filter = companyId
+    ? withCompanyFilter(companyId, { _id: logId })
+    : { _id: logId };
+  return VerificationLog.findOne(filter)
     .populate("candidate", "fullName email phone")
     .populate("performedBy", "name email");
 };
@@ -99,5 +122,6 @@ module.exports = {
   createVerificationLog,
   logEvent,
   getVerificationLogsByRun,
+  getVerificationLogsByCandidate,
   getVerificationLogById,
 };

@@ -32,7 +32,7 @@ export default function Account() {
         <div className="hero">
           <Avatar name={user?.name} size={60} />
           <div className="grow">
-            <div className="row"><h3 style={{ margin: 0, fontSize: 18 }}>{user?.name}</h3><Badge value={user?.role} /></div>
+            <div className="row"><h3 style={{ margin: 0, fontSize: 18 }}>{user?.name}</h3><Badge value={user?.role} />{user?.companyId && <Badge value={user.companyId} tone="violet" label={user.companyId} />}</div>
             <div className="muted">{user?.email}</div>
           </div>
         </div>

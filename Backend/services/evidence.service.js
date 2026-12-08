@@ -87,6 +87,7 @@ const createEvidenceFromCandidateMatch = async ({
     }
 
     evidence.push({
+      companyId: candidate.companyId || candidateMatch.bgvRun?.companyId,
       bgvRun: candidateMatch.bgvRun._id,
       candidate: candidate._id,
       searchResult: searchResult._id,

@@ -8,6 +8,10 @@ const {
 } = require("../services/evidence.service");
 
 const { logEvent } = require("../services/verificationLog.service");
+const { belongsToCompany, withCompanyFilter, companyIdOf } = require("../utils/company");
+const CandidateMatch = require("../models/CandidateMatch");
+const IdentityGroup = require("../models/IdentityGroup");
+const BgvRun = require("../models/BgvRun");
 
 // ======================================================
 // CREATE EVIDENCE FROM CANDIDATE MATCH
@@ -22,6 +26,14 @@ const createEvidenceFromMatch = async (req, res) => {
         success: false,
         message: "Invalid Candidate Match ID",
         received: candidateMatchId,
+      });
+    }
+
+    const matchDoc = await CandidateMatch.findOne(withCompanyFilter(companyIdOf(req), { _id: candidateMatchId })).select("_id").lean();
+    if (!matchDoc) {
+      return res.status(404).json({
+        success: false,
+        message: "Candidate match not found",
       });
     }
 
@@ -97,6 +109,14 @@ const createEvidenceForGroup = async (req, res) => {
       });
     }
 
+    const groupDoc = await IdentityGroup.findOne(withCompanyFilter(companyIdOf(req), { _id: identityGroupId })).select("_id").lean();
+    if (!groupDoc) {
+      return res.status(404).json({
+        success: false,
+        message: "Identity group not found",
+      });
+    }
+
     const result = await createEvidenceForIdentityGroup({
       identityGroupId,
     });
@@ -157,7 +177,7 @@ const createEvidenceForGroup = async (req, res) => {
 
 const getAllEvidence = async (req, res) => {
   try {
-    const evidence = await Evidence.find()
+    const evidence = await Evidence.find(withCompanyFilter(companyIdOf(req)))
       .populate("candidate")
       .populate("bgvRun")
       .populate("searchResult")
@@ -201,7 +221,7 @@ const getEvidenceById = async (req, res) => {
       });
     }
 
-    const evidence = await Evidence.findById(id)
+    const evidence = await Evidence.findOne(withCompanyFilter(companyIdOf(req), { _id: id }))
       .populate("candidate")
       .populate("bgvRun")
       .populate("searchResult")
@@ -250,9 +270,9 @@ const getEvidenceByBgvRun = async (req, res) => {
       });
     }
 
-    const evidence = await Evidence.find({
+    const evidence = await Evidence.find(withCompanyFilter(companyIdOf(req), {
       bgvRun: bgvRunId,
-    })
+    }))
       .populate("candidate")
       .populate("searchResult")
       .populate("candidateMatch")

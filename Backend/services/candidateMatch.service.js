@@ -1362,6 +1362,7 @@ const createMatchForResult = async ({
 
   try {
     return await CandidateMatch.create({
+      companyId: candidate.companyId || bgvRun.companyId,
       candidate: candidate._id,
       bgvRun: bgvRun._id,
       searchResult: searchResult._id,
@@ -1520,6 +1521,7 @@ const createMatchesForBgvRun = async ({
         matches.push({ ...update, matchStatus: effectiveStatus, searchResult: searchResult._id });
       } else {
         inserts.push({
+          companyId: candidate.companyId || bgvRun.companyId,
           candidate: candidate._id,
           bgvRun: bgvRun._id,
           searchResult: searchResult._id,
