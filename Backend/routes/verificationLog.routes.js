@@ -4,6 +4,7 @@ const {
   createLog,
   getLogsByRun,
   getLogsByCandidate,
+  getRecentLogs,
   getLogById,
 } = require("../controllers/verificationLog.controller");
 
@@ -26,6 +27,8 @@ router.get("/run/:bgvRunId", getLogsByRun);
 // GET /api/verification-logs/candidate/:candidateId
 // ==========================================
 router.get("/candidate/:candidateId", getLogsByCandidate);
+
+router.get("/recent", getRecentLogs);
 
 // ==========================================
 // GET LOG BY ID

@@ -1,500 +1,279 @@
-# BGV Automation
+# BGV Automation — Multi-Tenant Background Verification & Google Sheets Pipeline
 
-Background verification with a human in the loop. Give the app a candidate (name, company, city, education, known profile links), and it:
+Human-in-the-loop background verification platform built with **Node.js + Express 5 + MongoDB**, **React 19 + Vite**, **Python FastAPI** (SFace biometric face comparison & BGE-M3 semantic re-ranking), and **Google OAuth 2.0 Sheets Sync**.
 
-1. searches the public web for that person's profiles on 30+ platforms (LinkedIn, GitHub, X, Instagram, Facebook, Stack Overflow, Kaggle, …),
-2. reads each result, scores how likely it is to be **the same person** using independent evidence (not just the name),
-3. shows a ranked shortlist where a reviewer confirms **Same person** or **Not them**,
-4. keeps every decision in an audit trail and remembers verified profiles for the next run.
+Every action—from automated Google Sheet ingestion, duplicate detection, `#1 → #2 → #3` sequential verification, OCR & face comparison, 30+ platform web discovery, manual reviewer overrides, to Google Sheet status write-back—is logged as structured **audit footsteps** and surfaced live in the **Admin Analytics Dashboard**.
 
-Nothing is ever approved automatically. The score only decides what a human looks at first.
-
-![Dashboard](docs/screenshots/dashboard.png)
+![Architecture & Pipeline](docs/images/architecture-pipeline.svg)
 
 ---
 
 ## Contents
 
-- [Screenshots](#screenshots)
-- [Features](#features)
-- [Tech stack](#tech-stack)
-- [Project structure](#project-structure)
-- [Quick start](#quick-start)
-- [Configuration](#configuration)
-- [Login, users and roles](#login-users-and-roles)
-- [Using the app](#using-the-app)
-- [How matching works](#how-matching-works)
-- [Google Sheet import](#google-sheet-import)
-- [API overview](#api-overview)
-- [Tests and benchmarks](#tests-and-benchmarks)
-- [Performance and cost controls](#performance-and-cost-controls)
-- [Deploy on Render](#deploy-on-render)
+- [Visual Walkthrough & Screenshots](#visual-walkthrough--screenshots)
+- [End-to-End Footsteps & Data Analysis Flow](#end-to-end-footsteps--data-analysis-flow)
+- [Core Capabilities](#core-capabilities)
+- [Project Structure](#project-structure)
+- [Quick Start](#quick-start)
+- [Google OAuth 2.0 & Auto-Sync Setup](#google-oauth-20--auto-sync-setup)
+- [Configuration Reference](#configuration-reference)
+- [Admin Dashboard Analytics & API Reference](#admin-dashboard-analytics--api-reference)
+- [Testing & Verification](#testing--verification)
+- [Deployment (Render)](#deployment-render)
 - [Troubleshooting](#troubleshooting)
 
 ---
 
-## Screenshots
+## Visual Walkthrough & Screenshots
 
-_All screenshots use made-up demo data._
+_All screenshots below use sample/demo data._
 
-**Review a verification run**: score ring, matching details, conflicts and the Same person / Not them decision.
-
-![Run review](docs/screenshots/review.png)
-
-| Candidate profile | Add candidate |
+| Light Theme Dashboard | Dark Theme Dashboard |
 |---|---|
-| ![Candidate profile](docs/screenshots/candidate.png) | ![Add candidate](docs/screenshots/add.png) |
+| ![Dashboard Light](docs/screenshots/dashboard.png) | ![Dashboard Dark](docs/screenshots/dashboard-dark.png) |
 
-| Login | Users (admin) |
+| Run Review & Identity Matching | Run Review (Dark Mode) |
+|---|---|
+| ![Run Review](docs/screenshots/review.png) | ![Run Review Dark](docs/screenshots/review-dark.png) |
+
+| Candidate Profile & Overrides | Add Candidate |
+|---|---|
+| ![Candidate Profile](docs/screenshots/candidate.png) | ![Add Candidate](docs/screenshots/add.png) |
+
+| Company ID Login | Admin User Management |
 |---|---|
 | ![Login](docs/screenshots/login.png) | ![Users](docs/screenshots/users.png) |
 
-| Printable report (Save as PDF) | Dashboard activity charts |
+| Printable Audit Report (PDF) | Mobile Responsive View |
 |---|---|
-| ![Verification report](docs/screenshots/report.png) | ![Dashboard charts](docs/screenshots/dashboard-dark.png) |
+| ![Verification Report](docs/screenshots/report.png) | <img src="docs/screenshots/mobile.png" alt="Mobile layout" width="260"> |
 
-| Dark mode | Phone |
-|---|---|
-| ![Dark mode](docs/screenshots/review-dark.png) | <img src="docs/screenshots/mobile.png" alt="Phone layout" width="260"> |
+---
 
-## Features
+## End-to-End Footsteps & Data Analysis Flow
 
-- **Candidate management**: add candidates by hand (with an optional photo), import them from a Google Sheet, edit missing details.
-- **Web discovery**: Tavily and Serper search, per-platform discovery with its own target and counters, de-duplication of the same profile URL in any spelling.
-- **Profile enrichment**: public, login-free sources only (GitHub API, public page metadata). Restricted platforms are marked as such.
-- **Evidence-based matching**: name, current employer, city, job title and education are compared field by field. Missing data is *unknown*, never a mismatch. Namesakes with contradicting data are flagged as `CONFLICT`.
-- **Semantic similarity**: an optional BGE-M3 service (Python) re-ranks results; if it is down, ranking falls back to the rule-based score.
-- **Human review**: shortlist (top 15), per-platform tabs, a "not listed" view that shows *why* each other result was left out, and an **Add profile** form for profiles you already know.
-- **Verified identity registry**: an approved profile is remembered for the candidate and is not asked again on the next run. A changed profile is sent back for re-review.
-- **Login and roles**: every API call needs a login. Admins manage users and can delete records; reviewers review.
-- **Audit trail**: every run, search, decision and change is logged against the logged-in reviewer.
-- **Verification report**: a printable report per run (candidate details, final result, verified and rejected profiles with reviewer, time and notes, audit trail). Use the browser's *Print → Save as PDF*.
-- **Dashboard charts**: runs per day, review decisions per day, runs by status and final result, and decisions per reviewer for the last 14 / 30 / 90 days.
-- **Modern UI**: light and dark mode, works on phones.
+![Pipeline Footsteps & Data Analysis](docs/images/footsteps-data-flow.svg)
 
-## Tech stack
+Every candidate record moves through a traceable 6-stage verification pipeline, with each transition persisted in `VerificationLog` and `SheetSyncLog`:
 
-| Part | Technology |
-|---|---|
-| Backend | Node.js, Express 5, MongoDB (Mongoose 9), JWT auth |
-| Search | Tavily API, Serper (Google) API |
-| Images | Cloudinary |
-| ML service | Python, FastAPI, sentence-transformers (`BAAI/bge-m3`) |
-| Frontend | React 19, Vite, React Router |
-| Tests | `node:test`, mongodb-memory-server |
+1. **Candidate Intake & Auto-Sync Watcher** — Automated interval polling (`pollAutoSyncTick`, honoring `SHEET_SYNC_INTERVAL_MIN` / connection `pollIntervalMin`) or manual import checks email, phone, and ID numbers within `companyId` to prevent duplicates cleanly.
+2. **Number-by-Number Sequential Queue (`concurrency = 1`)** — New or updated rows enter `VerificationJob` with monotonic `sequenceNumber` values and run strictly one-by-one (`#1 → #2 → #3`) with exponential retry/backoff on transient upstream failures.
+3. **Document OCR & Biometric Face Verification** — Extracts document text via `tesseract.js` and runs face verification (`ID document` vs. `selfie`) against the FastAPI SFace service (`:8002`, `/compare`).
+4. **Web Discovery & Multi-Signal Identity Scoring** — Searches 30+ public platforms via Tavily & Serper, enriches public profiles, scores name/employer/title/location/education signals, and optionally re-ranks via BGE-M3 (`:8001`).
+5. **Human-in-the-Loop Review & Overrides** — Reviewers approve/reject matched profiles or record final reviewer overrides (`APPROVE`, `REJECT`, `NEEDS_REVIEW`) with mandatory notes for edge cases.
+6. **Google Sheet Write-Back & Audit Exports** — Pushes outcome (`VERIFIED`, `MISMATCH`, `NEEDS_REVIEW`), confidence score, remarks, and timestamp back to the target Google Sheet tab and includes sign-off metadata in CSV, JSON, and printable PDF reports.
 
-## Project structure
+---
+
+## Core Capabilities
+
+### 1. Multi-Company Authentication & Data Isolation
+- Normalized `companyId` binding across user signup/login (`TRIM` + uppercase slug, e.g. `"Acme Corp"` → `"ACME-CORP"`), JWT payload, and workspace switching (`POST /api/auth/switch-company`).
+- Strict `withCompanyFilter(companyId)` tenant scoping across Candidates, BGV runs, Matches, Search results, Google connections, `VerificationJob` queue, `SheetSyncLog`, `VerificationLog` footsteps, `/api/stats`, and exports.
+
+### 2. Google OAuth 2.0, Auto-Fetch Watcher & Status Write-Back
+- Single-use database-backed OAuth state tokens (`GoogleOAuthState`) supporting concurrent auth tabs and local origins (`:5173`, `:5174`).
+- Configurable auto-fetch interval (`1m`, `2m`, `5m`, `10m`, `30m`), instant toggle (`PATCH /api/google/auto-sync`), live `lastSync`/`nextSync` status, and clear `redirect_uri` diagnostics.
+- Manual **Push Status to Sheet** button per candidate plus optional automatic write-back when verification finishes.
+
+### 3. Admin Dashboard Data Analysis & Interactive UI
+- **Collapsible Quick Panels**: Burger menu & pill controls for **Needs your review**, **Recent runs**, and **Admin Audit Footsteps** (collapsed by default in `localStorage` to eliminate unnecessary page scrolling).
+- **Live Data Analysis via APIs**:
+  - **6-Stage Pipeline Footsteps Funnel** (`GET /api/stats` → `analytics.footstepsFunnel`)
+  - **Key Rate KPIs**: Face match rate %, Clear run rate %, Sheet duplicates caught, Write-backs pushed
+  - **Pie Chart vs. Donut Chart**: Side-by-side interactive circular breakdown of Run Outcomes (`Clear`, `Issue found`, `Inconclusive`, `Pending`) and Identity/Document Checks (`Face matched`, `Face mismatch`, `Doc review`, `Pending`)
+  - **Activity Charts**: 14 / 30 / 90-day runs per day, review decisions, status bars, and reviewer throughput
+  - **Admin Verification Footsteps Feed** (`GET /api/verification-logs/recent`): Chronological status transitions, actors, candidates, and notes.
+- **Collapsible Hover Rail & Two-Color Mixture Themes**: Hover-to-expand `72px → 248px` sidebar plus a topbar Light/Dark theme switcher featuring soft two-color gradients (`#EEF2FF → #E0F2FE` light, `#0B1120 → #15193B` dark).
+
+---
+
+## Project Structure
 
 ```
-Background_verification_software/
+D:\Bgv\Bgv-v11-full\
 ├── Backend/
-│   ├── server.js                 # starts the API (checks JWT_SECRET, connects MongoDB)
-│   ├── app.js                    # Express app: CORS, auth, routes, error handling
-│   ├── controllers/              # request handlers
-│   ├── routes/                   # URL → controller
-│   ├── models/                   # Mongoose schemas (Candidate, BgvRun, SearchResult, CandidateMatch, User, …)
-│   ├── services/                 # the real work
-│   │   ├── candidateSearch.service.js       # search pipeline (discovery → targeted → per platform)
-│   │   ├── resultMerge.service.js           # parse + merge provider results (name, company, title, location, education)
-│   │   ├── matchSignals.service.js          # field comparisons (names, companies, titles, locations, education)
-│   │   ├── candidateMatch.service.js        # identity score + status (STRONG / POSSIBLE / …)
-│   │   ├── candidateMatchRanking.service.js # shortlist, ranking, exclusions with reasons
-│   │   ├── profileEnrichment.service.js     # public, login-free enrichment
-│   │   ├── verifiedIdentity.service.js      # registry of verified profiles
-│   │   └── sheetImport.service.js           # Google Sheet import + sequential search queue
-│   ├── middleware/               # auth (JWT, roles), image upload
-│   ├── ml-service/               # BGE-M3 similarity service (FastAPI)
-│   ├── tests/                    # node:test suites
-│   ├── benchmark/                # offline benchmarks with mocked providers
-│   └── scripts/                  # maintenance scripts
-└── Frontend/
-    └── src/
-        ├── pages/                # Dashboard, Candidates, Candidate detail, Add candidate,
-        │                         # Runs, Run review, Google Sheet, Users, Account, Login
-        ├── components/           # UI kit, icons, known-profiles panel
-        ├── layout/               # sidebar, top bar
-        ├── auth/                 # login state
-        └── api/client.js         # all API calls (adds the login token)
+│   ├── server.js                          # Express entrypoint (:5000) + OAuth/Sheet polling
+│   ├── app.js                             # CORS, JWT auth, tenant middleware, routes
+│   ├── controllers/
+│   │   ├── auth.controller.js             # Company-scoped signup/login/company-switch
+│   │   ├── bgvRun.controller.js           # Runs, search, match, final result
+│   │   ├── candidate.controller.js        # CRUD, reviewer override, export, push-sheet
+│   │   ├── report.controller.js           # Run reports + /api/stats data analysis & funnel
+│   │   ├── sheetImport.controller.js      # Sync status, logs, queue jobs, confirm/retry
+│   │   └── verificationLog.controller.js  # Run/candidate/recent audit footsteps endpoints
+│   ├── models/                            # User, Candidate, BgvRun, GoogleConnection,
+│   │                                      # GoogleOAuthState, SheetSyncLog, VerificationJob, VerificationLog
+│   ├── services/
+│   │   ├── googleOAuth.service.js         # OAuth 2.0 flow + configurable auto-sync watcher
+│   │   ├── googleToken.service.js         # Shared token decryption & write scope helpers
+│   │   ├── sheetImport.service.js         # Header mapping, duplicate detection, sync audit logs
+│   │   ├── sheetWriteBack.service.js      # Outcome write-back to Google Sheets
+│   │   ├── verificationQueue.service.js   # Strict sequential (concurrency = 1) job worker
+│   │   ├── documentVerification.service.js# Tesseract OCR + FastAPI face compare bridge
+│   │   ├── reviewerOverride.service.js    # Human APPROVE/REJECT/NEEDS_REVIEW audit logger
+│   │   ├── candidateSearch.service.js     # 30+ platform discovery & enrichment
+│   │   └── candidateMatch.service.js      # Multi-signal identity scoring & ranking
+│   ├── ml-service/
+│   │   ├── face_service.py                # FastAPI SFace face verification (:8002)
+│   │   └── app.py                         # FastAPI BGE-M3 semantic similarity (:8001)
+│   └── tests/                             # node:test suites (140+ integration & unit tests)
+├── Frontend/
+│   └── src/
+│       ├── pages/Dashboard.jsx            # Quick panels, 6-stage footsteps, Pie vs Donut charts
+│       ├── pages/SheetImport.jsx          # OAuth connection, auto-sync status, sequential queue UI
+│       ├── components/Charts.jsx          # BarChart, HBarList, CircleChart (Pie & Donut)
+│       ├── components/GoogleSheetsConnection.jsx
+│       ├── layout/                        # Hover-expandable icon rail Sidebar & Topbar
+│       └── utils/theme.js                 # Light/Dark persistence
+└── docs/
+    ├── images/                            # Architecture & Data Flow SVG diagrams
+    └── screenshots/                       # UI screenshots
 ```
 
 ---
 
-## Quick start
+## Quick Start
 
-### Requirements
-
+### Prerequisites
 - **Node.js 20+** and npm
-- **MongoDB**: a local server (`mongodb://127.0.0.1:27017/bgv`) or a free MongoDB Atlas cluster
-- **API keys**: [Tavily](https://tavily.com) and/or [Serper](https://serper.dev) for search, [Cloudinary](https://cloudinary.com) for photo uploads (optional)
-- **Python 3.10+**: only for the optional ML similarity service
+- **MongoDB** (local `mongodb://127.0.0.1:27017/bgv` or MongoDB Atlas)
+- **Python 3.10+** (for FastAPI Face Verification `:8002` and optional BGE-M3 `:8001`)
+- Search API keys: [Tavily](https://tavily.com) and/or [Serper](https://serper.dev)
 
-### 1. Backend
+### 1. Backend API (`:5000`)
 
-```bash
+```powershell
 cd Backend
 npm install
-cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
+Copy-Item .env.example .env
 ```
 
-Open `Backend/.env` and fill in at least:
+Set required environment values in `Backend/.env`:
 
 ```env
+PORT=5000
 MONGO_URI=mongodb://127.0.0.1:27017/bgv
+JWT_SECRET=<generate-64-char-hex-secret>
+CORS_ORIGIN=http://localhost:5173,http://localhost:5174
 TAVILY_API_KEY=...
 SERPER_API_KEY=...
-
-JWT_SECRET=<long random string>
-ADMIN_EMAIL=you@example.com
-ADMIN_PASSWORD=<min 8 characters>
-CORS_ORIGIN=http://localhost:5173
-```
-
-Generate a `JWT_SECRET`:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+ADMIN_EMAIL=admin@company.com
+ADMIN_PASSWORD=<min-8-chars>
+FACE_SERVICE_URL=http://127.0.0.1:8002
+ML_SERVICE_URL=http://127.0.0.1:8001
 ```
 
 Start the API:
 
-```bash
-npm start                   # or: npm run dev  (restarts on file changes)
+```powershell
+npm start        # or npm run dev
 ```
 
-You should see:
+### 2. FastAPI Face Verification Service (`:8002`)
 
+```powershell
+cd Backend/ml-service
+pip install -r requirements-face.txt
+uvicorn face_service:app --host 127.0.0.1 --port 8002
 ```
-MongoDB connected successfully ✅
-First admin created: you@example.com
-Server running on http://localhost:5000
-```
 
-The first admin is created only once, while there are no users. You can then remove `ADMIN_PASSWORD` from `.env`.
+### 3. Frontend Web App (`:5173`)
 
-### 2. Frontend
-
-```bash
+```powershell
 cd Frontend
 npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** and log in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
-
-> `localhost:5000` is the API only. Opening it in a browser shows `Route not found`, which is expected. The app is on port **5173**.
-
-To point the frontend at another API address, create `Frontend/.env` with `VITE_API_URL=http://your-host:5000/api`. For production run `npm run build` and serve `Frontend/dist`.
-
-### 3. ML similarity service (optional)
-
-```bash
-cd Backend/ml-service
-pip install -r requirements.txt
-uvicorn app:app --port 8001
-```
-
-The first start downloads the `BAAI/bge-m3` model (about 2 GB). Set `ML_SERVICE_URL=http://127.0.0.1:8001` in `Backend/.env`. Without it, everything still works and ranking uses the rule-based score.
-
-### Daily use
-
-Two terminals: `npm start` in `Backend`, `npm run dev` in `Frontend`, then open `http://localhost:5173`.
+Open `http://localhost:5173` (or `:5174`).
 
 ---
 
-## Configuration
+## Google OAuth 2.0 & Auto-Sync Setup
 
-All backend settings live in `Backend/.env`; `Backend/.env.example` lists every option with its default.
+1. Open [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials), enable **Google Sheets API**, and create an **OAuth 2.0 Client ID** (Web application).
+2. Add the exact Authorised Redirect URI:
+   ```text
+   http://localhost:5000/api/google/callback
+   ```
+3. Configure `Backend/.env`:
+   ```env
+   GOOGLE_CLIENT_ID=...
+   GOOGLE_CLIENT_SECRET=...
+   GOOGLE_REDIRECT_URI=http://localhost:5000/api/google/callback
+   GOOGLE_TOKEN_KEY=<64-hex-chars>
+   SHEET_SYNC_INTERVAL_MIN=5
+   VERIFICATION_QUEUE_CONCURRENCY=1
+   SHEET_QUEUE_DELAY_MS=2000
+   ```
+4. In the **Google Sheet** tab, click **Connect Google**, paste your Spreadsheet URL/ID, pick source/write-back tabs, choose your polling interval (`1–30 min`), and toggle Auto-sync or Auto write-back.
 
-### Required
+---
 
-| Variable | Meaning |
+## Admin Dashboard Analytics & API Reference
+
+Base URL: `http://localhost:5000/api` (all authenticated endpoints send `Authorization: Bearer <token>` and enforce `companyId` isolation).
+
+| Area | Key Endpoints |
 |---|---|
-| `MONGO_URI` | MongoDB connection string |
-| `JWT_SECRET` | secret for login tokens, at least 32 characters; the server will not start without it |
-| `TAVILY_API_KEY` / `SERPER_API_KEY` | search providers (at least one) |
-
-### Login and security
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | – | first admin, created only while no users exist |
-| `CORS_ORIGIN` | `http://localhost:5173` | browser origins allowed to call the API (comma list) |
-| `JWT_EXPIRES_IN` | `12h` | how long a login lasts |
-| `LOGIN_RATE_LIMIT` | `10` | failed logins per IP per 15 minutes |
-
-### Optional services
-
-| Variable | Meaning |
-|---|---|
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | photo upload on "Add candidate" |
-| `ML_SERVICE_URL` | BGE-M3 service, e.g. `http://127.0.0.1:8001` |
-| `GITHUB_TOKEN` | raises the GitHub API rate limit for enrichment |
-| `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`, … | Google Sheet import, see [below](#google-sheet-import) |
-
-Search, matching and performance tuning variables (`PLATFORM_*`, `SEARCH_*`, `MATCH_*`, `ML_*`, …) are documented in `.env.example`.
-
-**Never commit `.env` or service-account key files.** Both are in `.gitignore`.
+| **Auth & Multi-Company** | `POST /auth/signup` · `POST /auth/login` · `GET /auth/me` · `GET /auth/companies` · `POST /auth/switch-company` · `POST /auth/change-password` |
+| **Users (Admin)** | `GET /users` · `POST /users` · `PATCH /users/:id` |
+| **Admin Data Analysis & Charts** | `GET /stats?days=14&tz=Asia/Kolkata` — returns `totals`, `daily`, `runsByStatus`, `runsByResult`, `reviewers`, and `analytics` (`footstepsFunnel`, `faceStats`, `documentStats`, `queueStats`, `sheetSyncStats`, `reviewerOverrides`, `rates`) |
+| **Admin Verification Footsteps** | `GET /verification-logs/recent?limit=25&action=...` · `GET /verification-logs/run/:bgvRunId` · `GET /verification-logs/candidate/:candidateId` · `GET /verification-logs/:id` |
+| **Google OAuth & Auto-Sync** | `GET /google/diagnostics` · `GET /google/status` · `POST /google/connect` · `GET /google/callback` · `GET /google/tabs` · `POST /google/source` · `PATCH /google/auto-sync` · `POST /google/sync` · `DELETE /google` |
+| **Sheet Queue & Sync Logs** | `GET /sheet-import/status` · `POST /sheet-import/sync` · `GET /sheet-import/items` · `GET /sheet-import/jobs` · `POST /sheet-import/jobs/retry` · `GET /sheet-import/sync-logs` · `POST /sheet-import/push/:candidateId` |
+| **Candidates, OCR & Overrides** | `GET/POST /candidates` · `GET/PATCH/DELETE /candidates/:id` · `POST /candidates/:id/review` · `GET /candidates/:id/export?format=csv\|json\|pdf` · `POST /documents/verify/:candidateId` · `POST /documents/batch` |
+| **BGV Runs & Matches** | `GET/POST /bgv-runs` · `GET/PATCH /bgv-runs/:id` · `GET /bgv-runs/:id/report` · `POST /bgv-runs/:id/search` · `POST /bgv-runs/:id/match` · `PATCH /candidate-matches/:id` |
 
 ---
 
-## Login, users and roles
+## Testing & Verification
 
-Every API route except `GET /api/health` and `POST /api/auth/login` needs `Authorization: Bearer <token>`. The frontend handles this after login.
-
-| Role | Can |
-|---|---|
-| **Reviewer** | add / edit candidates, start runs, review matches, import from the sheet |
-| **Admin** | everything a reviewer can, plus delete records and manage users |
-
-- There is no public sign-up: an admin adds people on the **Users** page.
-- Decisions are recorded against the logged-in user; a name typed by the client is ignored.
-- Disabling a user or resetting / changing a password ends that user's sessions immediately.
-- The last active admin cannot be demoted or disabled.
-- Everyone can change their own password on **My account**.
-
----
-
-## Using the app
-
-1. **Add a candidate**: *Add candidate* (manual, with an optional photo) or *Google Sheet* (import). The full name is required; company, city, job title, education and known profile links give much better matches.
-2. **Start a verification**: on the candidate, press **Start BGV**, then **Run search & match** on the run page. This takes a minute or two.
-3. **Review**: the shortlist shows the most likely profiles first. Each card shows:
-   - the **match score** ring (and "max N with this data" when some details are missing),
-   - which details agree (name, company, job title, location, education),
-   - any **conflicts** (e.g. a different employer or country),
-   - **Same person** / **Not them** buttons and a notes field.
-
-   Use the platform tabs (LinkedIn, GitHub, …) to see each platform separately, and **Not listed** to see every other stored result with the reason it was left out.
-4. **Add profile**: if you already know a profile the search did not find, add it directly; mark it *Verified* to record it in the registry.
-5. **Re-check matches**: re-reads the stored results and re-scores them with the latest rules, without a new (paid) search. Your decisions are kept.
-6. **Re-run search**: runs a fresh web search. Verified profiles from earlier runs are reused and not asked again.
-7. **Report**: on the run page press **Report**, then **Print / Save as PDF** to get a PDF for the candidate's file.
-
----
-
-## How matching works
-
-Matching is **identity** first: is this result the same person? Relevance (does the job domain fit) only affects ordering.
-
-### Identity score (0–100)
-
-| Evidence | Points |
-|---|---|
-| Name (required; first name + surname must match, order, middle names, initials and 1-letter typos handled) | 40 |
-| Current employer | 25 |
-| Education (institution) | 13 |
-| City (state / country count less) | 12 |
-| Job title | 10 |
-
-- A field that is missing on either side is **unknown**, never a penalty.
-- Contradicting data (different employer, country, city) costs points and can make the result a `CONFLICT`.
-- Usernames derived from the name, a profile photo, or a URL found by search are **not** identity evidence. Only a URL supplied for the candidate counts as a direct match.
-- Common equivalents are understood: `TCS` = `Tata Consultancy Services`, `Pvt. Ltd.` suffixes, `IIT` = `Indian Institute of Technology`, `developer` = `engineer`, `SDE` = software engineer, `Bangalore` = `Bengaluru`, …
-
-### Status
-
-| Status | Meaning |
-|---|---|
-| `STRONG` | name matches and at least two independent details agree with no contradiction: score ≥ 80, or name + current employer + city all confirmed and the score is ≥ 90 % of what the available data allows |
-| `POSSIBLE` | name + at least one independent detail |
-| `REVIEW_REQUIRED` | plausible but uncertain; a human must decide |
-| `WEAK` | name only, or not a personal profile page (article, directory, search page) |
-| `CONFLICT` | same name, but identity data contradicts the candidate |
-
-Thresholds can be tuned with the `MATCH_*` variables. Everything stored but not shortlisted is kept with a recorded reason (`view=excluded`).
-
-### Parsing search results
-
-Before matching, each Google / Serper / Tavily result is parsed into name, company, job title, location and education (`resultMerge.service.js`). It understands the common layouts, for example:
-
-- LinkedIn `Name - Title - Company | LinkedIn`, `Name - City, State, Country | Professional Profile`, and `·`-separated snippets with `Experience:` / `Education:` / `Location:`
-- GitHub `user (Full Name) · GitHub`, Instagram `Full Name (@user) • Instagram`, X `Full Name (@user) / X`
-- Facebook `Works at … · Lives in …`
-
----
-
-## Google Sheet import
-
-Rows of a Google Sheet become candidates automatically. **Import never searches**: you review completeness, confirm, then press **Start sequential search**; candidates are searched one at a time through the normal pipeline.
-
-### Setup
-
-1. Google Cloud Console: create or select a project and **enable the Google Sheets API**.
-2. IAM & Admin → Service accounts → create one → Keys → Add key → JSON. Save the file **outside git** (e.g. `Backend/secrets/google-sa.json`, and add it to `.gitignore`).
-3. Open the sheet → Share → add the service account's e-mail (`…@…iam.gserviceaccount.com`) as **Viewer**. The app only uses the read-only scope and never edits the sheet.
-4. In `Backend/.env`:
-
-| Variable | Meaning | Default |
-|---|---|---|
-| `GOOGLE_SHEET_ID` | sheet id or full URL (a `#gid=` picks the tab) | required |
-| `GOOGLE_SERVICE_ACCOUNT_JSON` | path to the key file (or the JSON itself) | required (or `GOOGLE_SERVICE_ACCOUNT_EMAIL` + `GOOGLE_PRIVATE_KEY`) |
-| `GOOGLE_SHEET_TAB` | tab name | tab from the URL, else the first tab |
-| `SHEET_SYNC_INTERVAL_MIN` | polling interval in minutes (0 = manual "Sync now") | 5 |
-| `SHEET_SEARCH_ENABLED` | `false` = import and review only | true |
-| `SHEET_QUEUE_DELAY_MS` | pause between candidates | 2000 |
-| `SHEET_QUEUE_CONCURRENCY` | candidates searched at once (1–3) | 1 |
-| `SHEET_DATE_ORDER` | `MDY` or `DMY` for dates like 1/15/2000 | MDY |
-
-5. Restart the backend, open **Google Sheet** in the sidebar, press **Sync now**.
-
-Notes: detection is by polling, not instant. Columns are found by header name (Job ID, Candidate Name, Email, Contact Number(s), Date of Birth, Address(es), Education, Work Experience, Social Media Profiles, Profile Image URL, LinkedIn, Facebook, …), so their order may change. The Job ID is the stable row identity. Blank cells never erase data and manual edits are never overwritten. Profile URLs from the sheet are search seeds and evidence only, never an automatic confirmation.
-
----
-
-## API overview
-
-Base URL `http://localhost:5000/api`. All routes except the first two need a login token.
-
-| Area | Endpoints |
-|---|---|
-| Health / auth | `GET /health` · `POST /auth/login` · `GET /auth/me` · `POST /auth/change-password` |
-| Users (admin) | `GET /users` · `POST /users` · `PATCH /users/:id` |
-| Candidates | `GET /candidates` · `POST /candidates` · `GET/PATCH /candidates/:id` · `DELETE /candidates/:id` (admin) |
-| Uploads | `POST /uploads/candidate-image` (multipart field `image`) |
-| Runs | `GET/POST /bgv-runs` · `GET/PATCH /bgv-runs/:id` · `GET /bgv-runs/:id/report` · `POST /bgv-runs/:id/search` · `POST /bgv-runs/:id/match` · `POST /bgv-runs/:id/renormalize` · `GET /bgv-runs/:id/platforms` · `GET /bgv-runs/:id/known-profiles` · `POST /bgv-runs/:id/profiles` · `GET/POST /bgv-runs/:id/final-result` |
-| Matches | `GET /candidate-matches/run/:id/relevant` (`?view=excluded`) · `GET /candidate-matches/run/:id/platform/:PLATFORM` · `PATCH /candidate-matches/:id` (review) |
-| Search results | `GET /search-results/run/:bgvRunId` · `GET/PATCH /search-results/:id` |
-| Verified identities | `GET /verified-identities` · `POST /verified-identities/:id/revoke` |
-| Audit log | `GET /verification-logs/run/:bgvRunId` |
-| Dashboard | `GET /stats?days=14&tz=Asia/Kolkata` (runs per day, decisions per day / per reviewer, status and result counts) |
-| Google Sheet | `GET /sheet-import/status` · `POST /sheet-import/sync` · `GET /sheet-import/items` · `POST /sheet-import/confirm` · `/unconfirm` · `/queue/start` · `/queue/retry` · `/queue/cancel` |
-
-Errors always look like `{ "success": false, "message": "…" }` with a matching HTTP status (400, 401, 403, 404, 409, 500).
-
----
-
-## Tests and benchmarks
-
-```bash
+### Backend Tests (`node:test` + `mongodb-memory-server`)
+```powershell
 cd Backend
 npm test
 ```
 
-Tests start their own in-memory MongoDB (downloaded once, ~100 MB) and fake search / ML providers, so no API key or paid call is needed. Each run uses a fresh random database. To use your own MongoDB instead, set `TEST_MONGO_URI` (bash: `TEST_MONGO_URI=mongodb://127.0.0.1:27017 npm test`; PowerShell: `$env:TEST_MONGO_URI = "mongodb://127.0.0.1:27017"` then `npm test`). Only set it if that MongoDB is actually running.
+Covers authentication, multi-company isolation, duplicate handling, Google OAuth state validation, sequential (`concurrency = 1`) job execution ordering, auto-sync polling + deduplication, reviewer overrides, exports, and admin analytics/footsteps APIs.
 
-| Command | What it does |
-|---|---|
-| `npm test` | all suites (auth, matching, ranking, parsing, sheet import, verified identities, …) |
-| `node --test tests/match-accuracy.test.js` | matching / parsing accuracy only, no database needed |
-| `npm run benchmark:matching` | per-stage funnel and Precision@15 / recall on the labelled dataset (no DB) |
-| `npm run benchmark` | full pipeline with mocked providers (needs MongoDB) |
-| `npm run benchmark:pipeline` | timings with simulated provider / ML latency (needs `TEST_MONGO_URI`) |
-| `npm run report:duplicates` | read-only report of duplicate records that block unique indexes |
-
-Frontend: `npm run build` and `npm run lint` in `Frontend`.
+### Frontend Lint & Build
+```powershell
+cd Frontend
+npm run lint
+npm run build
+```
 
 ---
 
-## Performance and cost controls
+## Deployment (Render)
 
-- **Provider layer**: one global concurrency limit, a response cache with in-flight de-duplication, retries only for 429 / 5xx / timeouts, and metrics (calls, retries, errors, cache hits).
-- **Call budget**: `PLATFORM_DISCOVERY_MAX_CALLS` caps provider calls in per-platform discovery; capacity is reserved before every real call, retries included. Worst case is about 370 calls per run (31 platforms × 4 queries × 3 calls); lower `PLATFORM_MAX_QUERIES` / `PLATFORM_DISCOVERY_PAGES` or set `PLATFORM_DISCOVERY_PLATFORMS` to save quota.
-- **Search scope**: queries use city + correct state first (`Dewas + Maharashtra` is repaired to Madhya Pradesh for searching; the stored candidate is not changed); state / country-only queries run only when needed.
-- **Reuse**: a new run of the same candidate reuses stored profiles and still-fresh enrichment; reviewer decisions are never copied or overwritten.
-- **BGE-M3**: bounded concurrency, score cache, a circuit breaker and one retry. A failed ML call is `UNAVAILABLE` (never `0`), and ranking falls back to the rule-based score.
-- **Timings**: every run stores `searchSummary.timings` and prints `[perf]` lines (`PERF_LOG=true`).
-
----
-
-## Deploy on Render
-
-The app is deployed as two Render services plus a hosted MongoDB. Render has no managed MongoDB, so use **MongoDB Atlas** (free tier is enough to start).
-
-### 1. MongoDB Atlas
-
-1. Create a free cluster at [mongodb.com/atlas](https://www.mongodb.com/atlas).
-2. **Database Access**: add a database user with a password.
-3. **Network Access**: add `0.0.0.0/0` (Render's outgoing IPs are not fixed on the free plan).
-4. **Connect → Drivers**: copy the `mongodb+srv://…` string, put your password in it and add a database name, e.g. `…mongodb.net/bgv?retryWrites=true&w=majority`.
-
-### 2. Backend: Render **Web Service**
-
-In the Render dashboard: **New → Web Service** → connect your GitHub account and pick this repository.
-
-| Setting | Value |
-|---|---|
-| Root Directory | `Backend` |
-| Runtime | Node |
-| Build Command | `npm ci --omit=dev` |
-| Start Command | `npm start` |
-| Health Check Path | `/api/health` |
-
-**Environment** (Render sets `PORT` itself; do not add it):
-
-| Key | Value |
-|---|---|
-| `NODE_VERSION` | `20` |
-| `MONGO_URI` | the Atlas string from step 1 |
-| `JWT_SECRET` | a long random string (see Quick start) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | your first admin login (remove the password after the first successful start) |
-| `CORS_ORIGIN` | the frontend URL from step 3, e.g. `https://bgv-frontend.onrender.com` (no trailing slash) |
-| `TRUST_PROXY` | `1` (Render sits behind a proxy; needed so the login rate limit sees real client IPs) |
-| `TAVILY_API_KEY`, `SERPER_API_KEY` | search keys |
-| `CLOUDINARY_*`, `GITHUB_TOKEN`, `GOOGLE_*` | optional, as in [Configuration](#configuration) |
-
-For the Google Sheet key, use **Secret Files** in Render (e.g. `google-sa.json`) and set `GOOGLE_SERVICE_ACCOUNT_JSON` to its path (`/etc/secrets/google-sa.json`), or paste the JSON itself into that variable.
-
-After the deploy, open `https://<your-backend>.onrender.com/api/health`; it should answer `{"success":true,…}`.
-
-### 3. Frontend: Render **Static Site**
-
-**New → Static Site** → same repository.
-
-| Setting | Value |
-|---|---|
-| Root Directory | `Frontend` |
-| Build Command | `npm ci && npm run build` |
-| Publish Directory | `dist` |
-| Environment | `VITE_API_URL` = `https://<your-backend>.onrender.com/api` |
-
-Then, under the static site's **Redirects/Rewrites**, add a rewrite so page reloads on routes like `/runs/123` work:
-
-| Source | Destination | Action |
-|---|---|---|
-| `/*` | `/index.html` | Rewrite |
-
-`VITE_API_URL` is baked in at build time: after changing it, trigger a new deploy of the static site. If you change the frontend URL, update `CORS_ORIGIN` on the backend too.
-
-### Notes
-
-- **Free plan sleeps**: a free web service stops after a period without traffic; the first request afterwards takes about a minute, and the Google Sheet auto-sync does not run while it sleeps. Use a paid instance for a team.
-- **ML service**: BGE-M3 needs several GB of RAM, more than the free plan offers. The app works without it (rule-based ranking). To run it, deploy `Backend/ml-service` as a separate Python web service on a large enough instance (start command `uvicorn app:app --host 0.0.0.0 --port $PORT`) and set `ML_SERVICE_URL` on the backend.
-- **Updates**: Render redeploys automatically on every push to the connected branch (usually `main`).
-- Menu names in the Render dashboard change over time; if a label differs, look for the same setting nearby.
+1. **MongoDB Atlas**: Provision a cluster and set `MONGO_URI`.
+2. **Backend Web Service**: Root Directory `Backend`, Build Command `npm ci --omit=dev`, Start Command `npm start`, Health Check `/api/health`. Set `TRUST_PROXY=1`, `JWT_SECRET`, `CORS_ORIGIN`, `GOOGLE_REDIRECT_URI` (pointing to `https://<backend-host>/api/google/callback`), and API keys.
+3. **Frontend Static Site**: Root Directory `Frontend`, Build Command `npm ci && npm run build`, Publish Directory `dist`, Environment `VITE_API_URL=https://<backend-host>/api`, with a `/* -> /index.html` rewrite rule.
 
 ---
 
 ## Troubleshooting
 
-| Problem | Fix |
+| Issue | Resolution |
 |---|---|
-| `JWT_SECRET is missing or shorter than 32 characters` | add a real random value to `Backend/.env` (see Quick start), not a placeholder |
-| `MongoDB connection failed` | MongoDB is not running or `MONGO_URI` is wrong. Windows: `Get-Service *mongo*`, then `Start-Service MongoDB` (as administrator), or use an Atlas URI |
-| Tests wait 30 s and then fail | `TEST_MONGO_URI` points to a MongoDB that is not running. Remove it (`Remove-Item Env:TEST_MONGO_URI` in PowerShell) and run `npm test` again |
-| `&&` is not a valid statement separator | Windows PowerShell 5: run the commands one per line instead of joining them with `&&` |
-| `{"success":false,"message":"Route not found"}` in the browser | you opened the API (`:5000`); open the app at `http://localhost:5173` |
-| Login page keeps coming back | the token expired or the user was disabled; log in again |
-| Browser shows a CORS error | add the frontend's address to `CORS_ORIGIN` and restart the backend |
-| Photo upload fails | set the `CLOUDINARY_*` variables |
-| Old runs still show old scores | open the run and press **Re-check matches** |
-| Render: CORS error after deploy | `CORS_ORIGIN` must be exactly the frontend URL (`https://…onrender.com`, no trailing slash) |
-| Render: page not found when reloading `/runs/…` | add the `/*` → `/index.html` rewrite on the static site |
-| Render: login blocked for everyone after a few wrong passwords | set `TRUST_PROXY=1` on the backend |
-| `Index build FAILED … duplicate records` on start | run `npm run report:duplicates` (read-only) to see which records collide |
+| `redirect_uri_mismatch` during Google OAuth | Ensure `GOOGLE_REDIRECT_URI` matches the exact Authorized Redirect URI registered in Google Cloud Console (`http://localhost:5000/api/google/callback`). |
+| `Expired or invalid OAuth state` | Click **Connect Google** again so a fresh single-use state token is issued in `GoogleOAuthState`. |
+| `JWT_SECRET is missing or shorter than 32 characters` | Set a 32+ character secret in `Backend/.env`. |
+| Face checks report `UNAVAILABLE` | Start `uvicorn face_service:app --port 8002` inside `Backend/ml-service` and verify `FACE_SERVICE_URL`. |
 
-## 🖼️ Image links
+---
 
-Direct links to every image (for LinkedIn, resume or portfolio):
+## Image Links
 
-| Image | Link |
+| Diagram / Screenshot | Path |
 |---|---|
-| Dashboard | https://raw.githubusercontent.com/Luckyverma04/Background_verification_software/main/docs/screenshots/dashboard.png |
-| Run review | https://raw.githubusercontent.com/Luckyverma04/Background_verification_software/main/docs/screenshots/review.png |
-| Candidate profile | https://raw.githubusercontent.com/Luckyverma04/Background_verification_software/main/docs/screenshots/candidate.png |
-| Add candidate | https://raw.githubusercontent.com/Luckyverma04/Background_verification_software/main/docs/screenshots/add.png |
-| Login | https://raw.githubusercontent.com/Luckyverma04/Background_verification_software/main/docs/screenshots/login.png |
-| Users | https://raw.githubusercontent.com/Luckyverma04/Background_verification_software/main/docs/screenshots/users.png |
-| Verification report | https://raw.githubusercontent.com/Luckyverma04/Background_verification_software/main/docs/screenshots/report.png |
-| Dashboard charts | https://raw.githubusercontent.com/Luckyverma04/Background_verification_software/main/docs/screenshots/dashboard-dark.png |
-| Dark mode | https://raw.githubusercontent.com/Luckyverma04/Background_verification_software/main/docs/screenshots/review-dark.png |
-| mobile | https://raw.githubusercontent.com/Luckyverma04/Background_verification_software/main/docs/screenshots/mobile.png |
+| System Architecture Diagram | `docs/images/architecture-pipeline.svg` |
+| 6-Stage Footsteps & Analytics Flow | `docs/images/footsteps-data-flow.svg` |
+| Dashboard (Light) | `docs/screenshots/dashboard.png` |
+| Dashboard (Dark) | `docs/screenshots/dashboard-dark.png` |
+| Run Review | `docs/screenshots/review.png` |
+| Candidate Profile | `docs/screenshots/candidate.png` |
+| Printable PDF Report | `docs/screenshots/report.png` |

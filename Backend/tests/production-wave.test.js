@@ -634,3 +634,43 @@ test("W7. Auto-sync watcher polls due connections, respects interval, and dedupl
     axios.post = origPost;
   }
 });
+
+test("W8. Admin analytics (/api/stats) and recent footsteps (/api/verification-logs/recent) are company-scoped", async () => {
+  const acmeLogin = await ctx.call("POST", "/auth/login", {
+    email: "ops@acme.test",
+    password: "acme-password-1",
+    companyId: "ACME-CORP",
+  }, NO_AUTH);
+  const betaLogin = await ctx.call("POST", "/auth/login", {
+    email: "ops@beta.test",
+    password: "beta-password-1",
+    companyId: "BETA_INC",
+  }, NO_AUTH);
+  const acmeToken = acmeLogin.body.data.token;
+  const betaToken = betaLogin.body.data.token;
+
+  const statsRes = await ctx.call("GET", "/stats?days=14", undefined, bearer(acmeToken));
+  assert.equal(statsRes.status, 200);
+  const analytics = statsRes.body.data.analytics;
+  assert.ok(analytics);
+  assert.equal(analytics.footstepsFunnel.length, 6);
+  assert.equal(analytics.footstepsFunnel[0].key, "intake");
+  assert.ok(analytics.footstepsFunnel[0].count >= 1);
+  assert.ok(typeof analytics.rates.faceMatchRatePct === "number");
+  assert.ok(analytics.sheetSyncStats.syncRuns >= 1);
+
+  const logsRes = await ctx.call("GET", "/verification-logs/recent?limit=20", undefined, bearer(acmeToken));
+  assert.equal(logsRes.status, 200);
+  assert.ok(Array.isArray(logsRes.body.data));
+  assert.ok(logsRes.body.data.length >= 1);
+  assert.ok(logsRes.body.data.every((l) => l.companyId === "ACME-CORP"));
+
+  // BETA_INC cannot see ACME's audit footsteps or stats counts
+  const betaStats = await ctx.call("GET", "/stats?days=14", undefined, bearer(betaToken));
+  assert.equal(betaStats.status, 200);
+  assert.equal(betaStats.body.data.analytics.sheetSyncStats.syncRuns, 0);
+
+  const betaLogs = await ctx.call("GET", "/verification-logs/recent?limit=20", undefined, bearer(betaToken));
+  assert.equal(betaLogs.status, 200);
+  assert.ok(betaLogs.body.data.every((l) => l.companyId === "BETA_INC"));
+});

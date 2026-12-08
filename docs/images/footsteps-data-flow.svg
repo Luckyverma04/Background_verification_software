@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <linearGradient id="lightBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EEF2FF"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+    <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="470" rx="20" fill="url(#lightBg)" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="42" y="48" fill="#0F172A" font-size="22" font-weight="700">6-Stage Verification Footsteps &amp; Sequential Queue Pipeline</text>
+  <text x="42" y="72" fill="#475569" font-size="13.5">Every step writes an immutable VerificationLog event surfaced via Admin APIs (/api/stats &amp; /api/verification-logs/recent)</text>
+
+  <!-- Steps Row -->
+  <g transform="translate(42,102)">
+    <rect width="160" height="145" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <rect width="160" height="28" rx="12" fill="#4F46E5"/>
+    <text x="14" y="19" fill="#FFFFFF" font-size="12" font-weight="700">STEP 1 · INTAKE</text>
+    <text x="14" y="54" fill="#0F172A" font-size="13" font-weight="700">Sheet Auto-Sync</text>
+    <text x="14" y="75" fill="#475569" font-size="11.5">• Poll Google Sheet</text>
+    <text x="14" y="93" fill="#475569" font-size="11.5">• Company duplicate</text>
+    <text x="14" y="109" fill="#475569" font-size="11.5">  detection &amp; link</text>
+    <text x="14" y="130" fill="#4F46E5" font-size="11" font-weight="600">SheetSyncLog saved</text>
+  </g>
+
+  <line x1="205" y1="174" x2="225" y2="174" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrDark)"/>
+
+  <g transform="translate(228,102)">
+    <rect width="160" height="145" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <rect width="160" height="28" rx="12" fill="#2563EB"/>
+    <text x="14" y="19" fill="#FFFFFF" font-size="12" font-weight="700">STEP 2 · QUEUE #1→#N</text>
+    <text x="14" y="54" fill="#0F172A" font-size="13" font-weight="700">Strict Sequential</text>
+    <text x="14" y="75" fill="#475569" font-size="11.5">• Concurrency = 1</text>
+    <text x="14" y="93" fill="#475569" font-size="11.5">• Retry &amp; backoff</text>
+    <text x="14" y="109" fill="#475569" font-size="11.5">• Row order preserved</text>
+    <text x="14" y="130" fill="#2563EB" font-size="11" font-weight="600">VerificationJob #seq</text>
+  </g>
+
+  <line x1="391" y1="174" x2="411" y2="174" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrDark)"/>
+
+  <g transform="translate(414,102)">
+    <rect width="160" height="145" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <rect width="160" height="28" rx="12" fill="#0EA5E9"/>
+    <text x="14" y="19" fill="#FFFFFF" font-size="12" font-weight="700">STEP 3 · DOCS &amp; FACE</text>
+    <text x="14" y="54" fill="#0F172A" font-size="13" font-weight="700">OCR + Biometrics</text>
+    <text x="14" y="75" fill="#475569" font-size="11.5">• Tesseract ID OCR</text>
+    <text x="14" y="93" fill="#475569" font-size="11.5">• SFace (:8002) check</text>
+    <text x="14" y="109" fill="#475569" font-size="11.5">• Match / Mismatch</text>
+    <text x="14" y="130" fill="#0284C7" font-size="11" font-weight="600">DOCUMENT/FACE_VERIFIED</text>
+  </g>
+
+  <line x1="577" y1="174" x2="597" y2="174" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrDark)"/>
+
+  <g transform="translate(600,102)">
+    <rect width="160" height="145" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <rect width="160" height="28" rx="12" fill="#7C3AED"/>
+    <text x="14" y="19" fill="#FFFFFF" font-size="12" font-weight="700">STEP 4 · BGV SEARCH</text>
+    <text x="14" y="54" fill="#0F172A" font-size="13" font-weight="700">30+ Platform Match</text>
+    <text x="14" y="75" fill="#475569" font-size="11.5">• Tavily / Serper</text>
+    <text x="14" y="93" fill="#475569" font-size="11.5">• Evidence signals</text>
+    <text x="14" y="109" fill="#475569" font-size="11.5">• BGE-M3 (:8001) rank</text>
+    <text x="14" y="130" fill="#7C3AED" font-size="11" font-weight="600">MATCHING_COMPLETED</text>
+  </g>
+
+  <line x1="763" y1="174" x2="783" y2="174" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrDark)"/>
+
+  <g transform="translate(786,102)">
+    <rect width="142" height="145" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <rect width="142" height="28" rx="12" fill="#D97706"/>
+    <text x="12" y="19" fill="#FFFFFF" font-size="12" font-weight="700">STEP 5 · REVIEW</text>
+    <text x="12" y="54" fill="#0F172A" font-size="13" font-weight="700">Human Sign-Off</text>
+    <text x="12" y="75" fill="#475569" font-size="11.5">• Approve / Reject</text>
+    <text x="12" y="93" fill="#475569" font-size="11.5">• Reviewer notes</text>
+    <text x="12" y="109" fill="#475569" font-size="11.5">• PDF/CSV/JSON</text>
+    <text x="12" y="130" fill="#B45309" font-size="11" font-weight="600">REVIEWER_APPROVED</text>
+  </g>
+
+  <line x1="931" y1="174" x2="946" y2="174" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrDark)"/>
+
+  <g transform="translate(949,102)">
+    <rect width="129" height="145" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <rect width="129" height="28" rx="12" fill="#059669"/>
+    <text x="10" y="19" fill="#FFFFFF" font-size="11.5" font-weight="700">STEP 6 · EXPORT</text>
+    <text x="10" y="54" fill="#0F172A" font-size="12.5" font-weight="700">Sheet Sync Back</text>
+    <text x="10" y="75" fill="#475569" font-size="11">• Status &amp; Score</text>
+    <text x="10" y="93" fill="#475569" font-size="11">• Remarks col</text>
+    <text x="10" y="109" fill="#475569" font-size="11">• Timestamp</text>
+    <text x="10" y="130" fill="#047857" font-size="10.5" font-weight="600">SHEET_WRITEBACK</text>
+  </g>
+
+  <!-- Admin Dashboard Data Analysis Box -->
+  <rect x="42" y="274" width="1036" height="160" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="64" y="304" fill="#0F172A" font-size="15" font-weight="700">Admin Dashboard Live Data Analysis &amp; Visualization APIs</text>
+  <rect x="64" y="322" width="320" height="92" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="80" y="346" fill="#4F46E5" font-size="12.5" font-weight="700">GET /api/stats?days=14</text>
+  <text x="80" y="368" fill="#334155" font-size="12">• 6-Step footstepsFunnel conversion counts</text>
+  <text x="80" y="388" fill="#334155" font-size="12">• Face Match %, Clear Run %, Write-Back %</text>
+  <text x="80" y="405" fill="#334155" font-size="12">• Pie vs. Donut Chart distribution slices</text>
+
+  <rect x="402" y="322" width="328" height="92" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="418" y="346" fill="#2563EB" font-size="12.5" font-weight="700">GET /api/verification-logs/recent</text>
+  <text x="418" y="368" fill="#334155" font-size="12">• Real-time company-isolated audit footsteps</text>
+  <text x="418" y="388" fill="#334155" font-size="12">• Previous → New status transitions</text>
+  <text x="418" y="405" fill="#334155" font-size="12">• Actor identity, candidate link &amp; notes</text>
+
+  <rect x="748" y="322" width="310" height="92" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="764" y="346" fill="#059669" font-size="12.5" font-weight="700">GET /api/sheet-import/jobs &amp; sync-logs</text>
+  <text x="764" y="368" fill="#334155" font-size="12">• Sequential job queue (#1, #2, #3) depth</text>
+  <text x="764" y="388" fill="#334155" font-size="12">• Per-step Doc/Face/BGV/Sheet chips</text>
+  <text x="764" y="405" fill="#334155" font-size="12">• Duplicate &amp; per-row error inspection</text>
+</svg>

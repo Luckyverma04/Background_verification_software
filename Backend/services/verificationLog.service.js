@@ -109,6 +109,18 @@ const getVerificationLogsByCandidate = async (candidateId, companyId = null) => 
     .sort({ createdAt: -1 });
 };
 
+const getRecentVerificationLogs = async (companyId = null, { limit = 25, action = null } = {}) => {
+  const lim = Math.min(Math.max(Number(limit) || 25, 1), 100);
+  const extra = action ? { action: String(action).trim().toUpperCase() } : {};
+  const filter = companyId ? withCompanyFilter(companyId, extra) : extra;
+  return VerificationLog.find(filter)
+    .populate("candidate", "fullName email phone verificationStatus")
+    .populate("performedBy", "name email role")
+    .sort({ createdAt: -1 })
+    .limit(lim)
+    .lean();
+};
+
 const getVerificationLogById = async (logId, companyId = null) => {
   const filter = companyId
     ? withCompanyFilter(companyId, { _id: logId })
@@ -123,5 +135,6 @@ module.exports = {
   logEvent,
   getVerificationLogsByRun,
   getVerificationLogsByCandidate,
+  getRecentVerificationLogs,
   getVerificationLogById,
 };

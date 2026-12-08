@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import { getCandidates, getRuns, getStats } from "../api/client";
+import { getCandidates, getRecentVerificationLogs, getRuns, getSheetStatus, getStats } from "../api/client";
 import { BarChart, CircleChart, HBarList, Legend } from "../components/Charts";
 import { useAuth } from "../auth/AuthContext";
 import Icon from "../components/Icon";
@@ -14,12 +14,16 @@ function getInitialPanels() {
     const raw = localStorage.getItem(PANELS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return { review: Boolean(parsed.review), recent: Boolean(parsed.recent) };
+      return {
+        review: Boolean(parsed.review),
+        recent: Boolean(parsed.recent),
+        footsteps: Boolean(parsed.footsteps),
+      };
     }
   } catch {
     /* ignore */
   }
-  return { review: false, recent: false };
+  return { review: false, recent: false, footsteps: false };
 }
 
 const greeting = () => {
@@ -64,7 +68,7 @@ function Activity() {
   return (
     <>
       <div className="row" style={{ justifyContent: "space-between", margin: "28px 0 12px" }}>
-        <h2 style={{ margin: 0 }}><Icon name="list" size={18} />Activity</h2>
+        <h2 style={{ margin: 0 }}><Icon name="list" size={18} />Data Analysis &amp; Activity</h2>
         <div className="segmented" role="group" aria-label="Time range">
           {[14, 30, 90].map((n) => (
             <button key={n} className={days === n ? "on" : ""} onClick={() => setDays(n)} aria-pressed={days === n}>{n} days</button>
@@ -73,6 +77,34 @@ function Activity() {
       </div>
       {loading && !data ? <Loading /> : error ? <ErrorBox message={error} onRetry={reload} /> : (
         <>
+          {data?.analytics?.footstepsFunnel && (
+            <div className="card">
+              <div className="card-head">
+                <h3><Icon name="sparkle" size={17} />End-to-End Pipeline Footsteps &amp; Data Analysis</h3>
+                <span className="muted small">Live via <code>GET /api/stats</code></span>
+              </div>
+              <div className="funnel-grid">
+                {data.analytics.footstepsFunnel.map((f) => (
+                  <div className="funnel-step" key={f.key}>
+                    <div className="funnel-step-head">
+                      <span>Step {f.step}</span>
+                      <span>{f.pct}%</span>
+                    </div>
+                    <div className="funnel-step-val">{f.count}</div>
+                    <div className="small muted">{f.label}</div>
+                    <div className="funnel-bar"><i style={{ width: `${Math.min(100, Math.max(4, f.pct))}%` }} /></div>
+                  </div>
+                ))}
+              </div>
+              <hr className="divider" />
+              <div className="analysis-kpis" style={{ marginBottom: 0 }}>
+                <Stat icon="check" label="Face match rate" value={`${data.analytics.rates?.faceMatchRatePct ?? 0}%`} tone="green" />
+                <Stat icon="shield" label="Clear run rate" value={`${data.analytics.rates?.clearRunRatePct ?? 0}%`} tone="blue" />
+                <Stat icon="sheet" label="Sheet duplicates caught" value={data.analytics.sheetSyncStats?.skippedDuplicates ?? 0} tone="amber" />
+                <Stat icon="list" label="Sheet write-backs pushed" value={data.analytics.sheetSyncStats?.writeBackPushed ?? 0} tone="brand" />
+              </div>
+            </div>
+          )}
           <div className="chart-grid">
             <div className="card">
               <div className="card-head"><h3>Runs started</h3><span className="muted small">{daily.reduce((n, d) => n + d.values.runs, 0)} in {days} days</span></div>
@@ -110,8 +142,13 @@ export default function Dashboard() {
   const [panels, setPanels] = useState(getInitialPanels);
   const [burgerOpen, setBurgerOpen] = useState(false);
   const { data, loading, error, reload } = useAsync(async () => {
-    const [candidates, runs] = await Promise.all([getCandidates(), getRuns()]);
-    return { candidates, runs };
+    const [candidates, runs, auditLogs, sheetStatus] = await Promise.all([
+      getCandidates(),
+      getRuns(),
+      getRecentVerificationLogs(25).catch(() => []),
+      getSheetStatus().catch(() => null),
+    ]);
+    return { candidates, runs, auditLogs: auditLogs || [], sheetStatus };
   });
 
   if (loading) return <Loading />;
@@ -130,7 +167,7 @@ export default function Dashboard() {
   };
 
   const setAllPanels = (open) => {
-    const next = { review: open, recent: open };
+    const next = { review: open, recent: open, footsteps: open };
     setPanels(next);
     setBurgerOpen(false);
     try {
@@ -140,7 +177,8 @@ export default function Dashboard() {
     }
   };
 
-  const { candidates, runs } = data;
+  const { candidates, runs, auditLogs, sheetStatus } = data;
+  const isAdmin = user?.role === "ADMIN";
   const needsReview = runs.filter((r) => r.status === "REVIEW_REQUIRED");
   const done = runs.filter((r) => r.status === "COMPLETED").length;
   const firstName = String(user?.name || "").split(" ")[0];
@@ -176,6 +214,77 @@ export default function Dashboard() {
         <Link className="btn primary" to="/candidates/new"><Icon name="plus" size={16} />Add candidate</Link>
       </PageHeader>
 
+      {panels.footsteps && (
+        <div className="card flush collapsible-card is-open" style={{ marginBottom: 16 }}>
+          <div className="card-head" onClick={() => togglePanel("footsteps")}>
+            <h3>
+              <Icon name="shield" size={17} />
+              {isAdmin ? "Admin Verification Footsteps & API Audit Trail" : "Verification Footsteps"}
+              {sheetStatus?.verificationQueue && (
+                <Badge
+                  value={`Queue: ${sheetStatus.verificationQueue.pending || 0}P / ${sheetStatus.verificationQueue.running || 0}R / ${sheetStatus.verificationQueue.completed || 0}D`}
+                  tone="blue"
+                />
+              )}
+            </h3>
+            <div className="row">
+              <span className="muted small"><code>GET /api/verification-logs/recent</code></span>
+              <button
+                type="button"
+                className="btn small ghost"
+                onClick={(e) => { e.stopPropagation(); togglePanel("footsteps"); }}
+                aria-label="Hide Verification Footsteps"
+              >
+                Hide
+              </button>
+            </div>
+          </div>
+          {auditLogs.length === 0 ? (
+            <Empty icon="clock" title="No footsteps recorded yet">
+              Actions across document checks, face matching, web searches, reviewer decisions, and sheet write-backs appear here.
+            </Empty>
+          ) : (
+            <div className="table-wrap sticky-head collapsible-body">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Step / Action</th>
+                    <th>Candidate</th>
+                    <th>Transition</th>
+                    <th>Performed By</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditLogs.map((log) => (
+                    <tr key={log._id}>
+                      <td className="nowrap small muted">{fmtDate(log.createdAt)}</td>
+                      <td><Badge value={log.action} /></td>
+                      <td>
+                        {log.candidate?._id
+                          ? <Link to={`/candidates/${log.candidate._id}`}><b>{log.candidate.fullName || "Candidate"}</b></Link>
+                          : <b>—</b>}
+                      </td>
+                      <td className="small">
+                        {log.previousStatus || log.newStatus
+                          ? `${log.previousStatus || "—"} → ${log.newStatus || "—"}`
+                          : "—"}
+                      </td>
+                      <td className="small">
+                        {log.performedBy?.name || "System"}
+                        {log.performedBy?.role ? <span className="muted"> ({log.performedBy.role})</span> : null}
+                      </td>
+                      <td className="small"><span className="truncate" title={log.description || ""}>{log.description || "—"}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="stats">
         <Stat icon="users" label="Candidates" value={candidates.length} tone="brand" />
         <Stat icon="shield" label="Verification runs" value={runs.length} tone="blue" />
@@ -194,7 +303,7 @@ export default function Dashboard() {
             >
               <Icon name="menu" size={15} />
               Quick panels
-              <Badge value={`${(panels.review ? 1 : 0) + (panels.recent ? 1 : 0)}/2 open`} tone="blue" />
+              <Badge value={`${(panels.review ? 1 : 0) + (panels.recent ? 1 : 0) + (panels.footsteps ? 1 : 0)}/3 open`} tone="blue" />
             </button>
             {burgerOpen && (
               <div className="burger-popover" role="menu">
@@ -206,10 +315,14 @@ export default function Dashboard() {
                   <span>Recent runs ({runs.length})</span>
                   <Badge value={panels.recent ? "ON" : "OFF"} tone={panels.recent ? "green" : "gray"} />
                 </button>
+                <button type="button" className="burger-item" onClick={() => togglePanel("footsteps")}>
+                  <span>API Footsteps log ({auditLogs.length})</span>
+                  <Badge value={panels.footsteps ? "ON" : "OFF"} tone={panels.footsteps ? "green" : "gray"} />
+                </button>
                 <hr className="divider" style={{ margin: "4px 0" }} />
                 <div className="row" style={{ justifyContent: "space-between", padding: "0 4px" }}>
-                  <button type="button" className="btn small ghost" onClick={() => setAllPanels(true)}>Open both</button>
-                  <button type="button" className="btn small ghost" onClick={() => setAllPanels(false)}>Close both</button>
+                  <button type="button" className="btn small ghost" onClick={() => setAllPanels(true)}>Open all</button>
+                  <button type="button" className="btn small ghost" onClick={() => setAllPanels(false)}>Close all</button>
                 </div>
               </div>
             )}
@@ -230,10 +343,18 @@ export default function Dashboard() {
             <Icon name="list" size={14} />
             Recent runs ({runs.length})
           </button>
+          <button
+            type="button"
+            className={`btn small ${panels.footsteps ? "primary" : ""}`}
+            onClick={() => togglePanel("footsteps")}
+          >
+            <Icon name="shield" size={14} />
+            {isAdmin ? "Admin Footsteps" : "Audit Footsteps"} ({auditLogs.length})
+          </button>
         </div>
-        {(panels.review || panels.recent) && (
+        {(panels.review || panels.recent || panels.footsteps) && (
           <button type="button" className="btn small ghost" onClick={() => setAllPanels(false)}>
-            Collapse both
+            Collapse all
           </button>
         )}
       </div>
@@ -325,6 +446,77 @@ export default function Dashboard() {
                   </table>
                 </div>
               )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {panels.footsteps && (
+        <div className="card flush collapsible-card is-open" style={{ marginBottom: 16 }}>
+          <div className="card-head" onClick={() => togglePanel("footsteps")}>
+            <h3>
+              <Icon name="shield" size={17} />
+              {isAdmin ? "Admin Verification Footsteps & API Audit Trail" : "Verification Footsteps"}
+              {sheetStatus?.verificationQueue && (
+                <Badge
+                  value={`Queue: ${sheetStatus.verificationQueue.pending || 0}P / ${sheetStatus.verificationQueue.running || 0}R / ${sheetStatus.verificationQueue.completed || 0}D`}
+                  tone="blue"
+                />
+              )}
+            </h3>
+            <div className="row">
+              <span className="muted small"><code>GET /api/verification-logs/recent</code></span>
+              <button
+                type="button"
+                className="btn small ghost"
+                onClick={(e) => { e.stopPropagation(); togglePanel("footsteps"); }}
+                aria-label="Hide Verification Footsteps"
+              >
+                Hide
+              </button>
+            </div>
+          </div>
+          {auditLogs.length === 0 ? (
+            <Empty icon="clock" title="No footsteps recorded yet">
+              Actions across document checks, face matching, web searches, reviewer decisions, and sheet write-backs appear here.
+            </Empty>
+          ) : (
+            <div className="table-wrap sticky-head collapsible-body">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Step / Action</th>
+                    <th>Candidate</th>
+                    <th>Transition</th>
+                    <th>Performed By</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditLogs.map((log) => (
+                    <tr key={log._id}>
+                      <td className="nowrap small muted">{fmtDate(log.createdAt)}</td>
+                      <td><Badge value={log.action} /></td>
+                      <td>
+                        {log.candidate?._id
+                          ? <Link to={`/candidates/${log.candidate._id}`}><b>{log.candidate.fullName || "Candidate"}</b></Link>
+                          : <b>—</b>}
+                      </td>
+                      <td className="small">
+                        {log.previousStatus || log.newStatus
+                          ? `${log.previousStatus || "—"} → ${log.newStatus || "—"}`
+                          : "—"}
+                      </td>
+                      <td className="small">
+                        {log.performedBy?.name || "System"}
+                        {log.performedBy?.role ? <span className="muted"> ({log.performedBy.role})</span> : null}
+                      </td>
+                      <td className="small"><span className="truncate" title={log.description || ""}>{log.description || "—"}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

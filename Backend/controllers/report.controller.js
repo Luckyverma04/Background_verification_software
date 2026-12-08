@@ -2,6 +2,8 @@ const BgvRun = require("../models/BgvRun");
 const Candidate = require("../models/Candidate");
 const CandidateMatch = require("../models/CandidateMatch");
 const VerificationLog = require("../models/VerificationLog");
+const VerificationJob = require("../models/VerificationJob");
+const SheetSyncLog = require("../models/SheetSyncLog");
 require("../models/User"); // registers the model used by populate("reviewedBy")
 const { isValidId, sendError } = require("../utils/http");
 const { withCompanyFilter, companyIdOf } = require("../utils/company");
@@ -157,7 +159,22 @@ const getStats = async (req, res, next) => {
     const candScope = withCompanyFilter(companyId);
     const runScope = withCompanyFilter(companyId);
 
-    const [candidates, runs, runsByStatus, runsByResult, runsPerDay, decisionsPerDay, decisionsByReviewer] = await Promise.all([
+    const [
+      candidates,
+      runs,
+      runsByStatus,
+      runsByResult,
+      runsPerDay,
+      decisionsPerDay,
+      decisionsByReviewer,
+      faceBreakdown,
+      docBreakdown,
+      overrideBreakdown,
+      writeBackPushed,
+      queueBreakdown,
+      sheetSyncAgg,
+      auditLogsTotal,
+    ] = await Promise.all([
       Candidate.countDocuments(candScope),
       BgvRun.countDocuments(runScope),
       BgvRun.aggregate([{ $match: runScope }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
@@ -180,6 +197,37 @@ const getStats = async (req, res, next) => {
         { $group: { _id: { user: "$reviewedBy", status: "$reviewStatus" }, count: { $sum: 1 } } },
         { $lookup: { from: "users", localField: "_id.user", foreignField: "_id", as: "user" } },
       ]),
+      Candidate.aggregate([
+        { $match: candScope },
+        { $group: { _id: { $ifNull: ["$faceVerification.status", "PENDING"] }, count: { $sum: 1 } } },
+      ]),
+      Candidate.aggregate([
+        { $match: candScope },
+        { $group: { _id: { $ifNull: ["$documentVerification.status", "PENDING"] }, count: { $sum: 1 } } },
+      ]),
+      Candidate.aggregate([
+        { $match: candScope },
+        { $group: { _id: { $ifNull: ["$reviewerDecision.status", "NONE"] }, count: { $sum: 1 } } },
+      ]),
+      Candidate.countDocuments(withCompanyFilter(companyId, { "sheetWriteBack.status": "PUSHED" })),
+      VerificationJob.aggregate([
+        { $match: withCompanyFilter(companyId) },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+      SheetSyncLog.aggregate([
+        { $match: withCompanyFilter(companyId) },
+        {
+          $group: {
+            _id: null,
+            syncRuns: { $sum: 1 },
+            imported: { $sum: "$importedCount" },
+            updated: { $sum: "$updatedCount" },
+            skippedDuplicates: { $sum: "$skippedDuplicateCount" },
+            failed: { $sum: "$failedCount" },
+          },
+        },
+      ]),
+      VerificationLog.countDocuments(withCompanyFilter(companyId)),
     ]);
 
     // continuous list of local days, oldest first
@@ -202,15 +250,64 @@ const getStats = async (req, res, next) => {
     }
 
     const toObj = (rows) => Object.fromEntries(rows.map((r) => [r._id || "NONE", r.count]));
+    const faceMap = toObj(faceBreakdown);
+    const docMap = toObj(docBreakdown);
+    const overrideMap = toObj(overrideBreakdown);
+    const queueMap = toObj(queueBreakdown);
+    const resultMap = toObj(runsByResult);
+    const statusMap = toObj(runsByStatus);
+    const syncTotals = sheetSyncAgg[0] || {
+      syncRuns: 0,
+      imported: 0,
+      updated: 0,
+      skippedDuplicates: 0,
+      failed: 0,
+    };
+
+    const faceStats = {
+      match: faceMap.MATCH || 0,
+      mismatch: faceMap.MISMATCH || 0,
+      unusable: faceMap.UNUSABLE || 0,
+      pending: (faceMap.PENDING || 0) + (faceMap.UNAVAILABLE || 0),
+    };
+    const documentStats = {
+      verified: docMap.VERIFIED || 0,
+      reviewRequired: docMap.REVIEW_REQUIRED || 0,
+      missing: docMap.MISSING_DOCUMENTS || 0,
+      pending: docMap.PENDING || 0,
+    };
+    const queueStats = {
+      pending: queueMap.PENDING || 0,
+      running: queueMap.RUNNING || 0,
+      completed: queueMap.COMPLETED || 0,
+      failed: queueMap.FAILED || 0,
+    };
+    const reviewerOverrides = {
+      approved: overrideMap.APPROVED || 0,
+      rejected: overrideMap.REJECTED || 0,
+      needsReview: overrideMap.NEEDS_REVIEW || 0,
+    };
+    const docCheckedCount = documentStats.verified + documentStats.reviewRequired;
+    const signedOffCount = reviewerOverrides.approved + reviewerOverrides.rejected + (statusMap.COMPLETED || 0);
+    const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+
+    const footstepsFunnel = [
+      { step: 1, key: "intake", label: "Candidate Intake", count: candidates, pct: candidates > 0 ? 100 : 0 },
+      { step: 2, key: "docs", label: "OCR / Docs Checked", count: docCheckedCount, pct: pct(docCheckedCount, candidates) },
+      { step: 3, key: "face", label: "Face Match Passed", count: faceStats.match, pct: pct(faceStats.match, candidates) },
+      { step: 4, key: "bgv", label: "BGV Runs Started", count: runs, pct: pct(runs, candidates) },
+      { step: 5, key: "review", label: "Reviewer Sign-Off", count: signedOffCount, pct: pct(signedOffCount, Math.max(runs, candidates)) },
+      { step: 6, key: "writeback", label: "Sheet Write-Back", count: writeBackPushed, pct: pct(writeBackPushed, candidates) },
+    ];
 
     return res.status(200).json({
       success: true,
       data: {
         days,
         timezone: tz,
-        totals: { candidates, runs },
-        runsByStatus: toObj(runsByStatus),
-        runsByResult: toObj(runsByResult),
+        totals: { candidates, runs, auditLogs: auditLogsTotal },
+        runsByStatus: statusMap,
+        runsByResult: resultMap,
         daily: dayKeys.map((day) => ({
           day,
           runs: runMap[day] || 0,
@@ -218,6 +315,20 @@ const getStats = async (req, res, next) => {
           rejected: decided[day]?.rejected || 0,
         })),
         reviewers: Object.values(reviewers).sort((a, b) => b.approved + b.rejected - (a.approved + a.rejected)),
+        analytics: {
+          faceStats,
+          documentStats,
+          queueStats,
+          sheetSyncStats: { ...syncTotals, writeBackPushed },
+          reviewerOverrides,
+          footstepsFunnel,
+          rates: {
+            faceMatchRatePct: pct(faceStats.match, Math.max(faceStats.match + faceStats.mismatch + faceStats.unusable, 1)),
+            docCheckedRatePct: pct(docCheckedCount, candidates),
+            clearRunRatePct: pct(resultMap.CLEAR || 0, runs),
+            writeBackRatePct: pct(writeBackPushed, candidates),
+          },
+        },
       },
     });
   } catch (error) {
