@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { DEFAULT_COMPANY_ID, normalizeCompanyId } = require("../utils/company");
 
 const experienceSchema = new mongoose.Schema(
   {
@@ -73,6 +74,16 @@ const locationSchema = new mongoose.Schema(
 
 const candidateSchema = new mongoose.Schema(
   {
+    companyId: {
+      type: String,
+      required: true,
+      trim: true,
+      uppercase: true,
+      default: DEFAULT_COMPANY_ID,
+      set: (v) => normalizeCompanyId(v, { fallbackDefault: true }),
+      index: true,
+    },
+
     // =========================
     // BASIC DETAILS
     // =========================
@@ -252,11 +263,53 @@ const candidateSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
+
+    reviewerDecision: {
+      type: {
+        action: { type: String, enum: ["APPROVE", "REJECT", "NEEDS_REVIEW"] },
+        status: { type: String, enum: ["APPROVED", "REJECTED", "NEEDS_REVIEW"] },
+        previousStatus: { type: String, trim: true },
+        note: { type: String, trim: true },
+        reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        reviewedByName: { type: String, trim: true },
+        reviewedByEmail: { type: String, trim: true },
+        reviewedAt: { type: Date },
+      },
+      default: null,
+    },
+
+    reviewHistory: {
+      type: [
+        new mongoose.Schema(
+          {
+            action: { type: String, enum: ["APPROVE", "REJECT", "NEEDS_REVIEW"], required: true },
+            previousStatus: { type: String, trim: true },
+            newStatus: { type: String, trim: true },
+            note: { type: String, trim: true },
+            reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+            reviewedByName: { type: String, trim: true },
+            reviewedByEmail: { type: String, trim: true },
+            reviewedAt: { type: Date, default: Date.now },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+
+    sheetWriteBack: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
   },
   {
     timestamps: true,
   }
 );
+
+candidateSchema.index({ companyId: 1, email: 1 });
+candidateSchema.index({ companyId: 1, idNumber: 1 });
+candidateSchema.index({ companyId: 1, createdAt: -1 });
 
 const Candidate = mongoose.model("Candidate", candidateSchema);
 

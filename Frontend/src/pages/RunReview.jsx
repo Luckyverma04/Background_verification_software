@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { errMsg, getKnownProfiles, getPlatformMatches, getRelevantMatches, getRun, getRunPlatforms, recheckRun, reviewMatch, searchRun } from "../api/client";
+import { errMsg, getKnownProfiles, getPlatformMatches, getRelevantMatches, getRun, getRunPlatforms, pushRunToSheet, recheckRun, reviewBgvRun, reviewMatch, searchRun } from "../api/client";
 import useAsync from "../components/useAsync";
 import Icon from "../components/Icon";
-import { Avatar, Badge, Empty, ErrorBox, Loading, Notice, PageHeader, Stat } from "../components/ui";
+import { Avatar, Badge, Empty, ErrorBox, Loading, Notice, PageHeader, Stat, fmtDate } from "../components/ui";
 import { AddProfileForm, KnownProfilesPanel } from "../components/KnownProfiles";
 
 const SIGNALS = ["name", "company", "jobTitle", "location", "education", "profileUrl", "username"];
@@ -210,6 +210,9 @@ export default function RunReview() {
   const known = useAsync(() => getKnownProfiles(id), [id]);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState("");
+  const [overrideNote, setOverrideNote] = useState("");
+  const [overrideBusy, setOverrideBusy] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
 
   if (run.loading) return <Loading />;
   if (run.error) return <ErrorBox message={run.error} onRetry={run.reload} />;
@@ -231,6 +234,32 @@ export default function RunReview() {
   };
 
   const refreshAll = () => { run.reload(); matches.reload(); platforms.reload(); known.reload(); };
+
+  const submitOverride = async (action) => {
+    setRunError(""); setNotice("");
+    if (overrideNote.trim().length < 3) {
+      setRunError("A reviewer note (min 3 characters) is required for final override.");
+      return;
+    }
+    setOverrideBusy(true);
+    try {
+      await reviewBgvRun(id, { action, note: overrideNote.trim() });
+      setNotice(`Final reviewer decision (${action}) recorded.`);
+      refreshAll();
+    } catch (e) { setRunError(errMsg(e)); }
+    setOverrideBusy(false);
+  };
+
+  const pushToSheet = async () => {
+    setRunError(""); setNotice("");
+    setPushBusy(true);
+    try {
+      const res = await pushRunToSheet(id);
+      setNotice(res.message || "Status pushed to Google Sheet.");
+      refreshAll();
+    } catch (e) { setRunError(errMsg(e)); }
+    setPushBusy(false);
+  };
   const openMatch = (matchId) => {
     setAdding(false); setTab("SHORTLIST");
     setTimeout(() => {
@@ -257,6 +286,7 @@ export default function RunReview() {
             <Icon name="list" size={15} />Report
           </Link>
         )}
+        <button className="btn" disabled={pushBusy} onClick={pushToSheet}><Icon name="sheet" size={15} />{pushBusy ? "Pushing…" : "Push Status to Sheet"}</button>
         <button className="btn" onClick={() => setAdding((a) => !a)}><Icon name="plus" size={15} />Add profile</button>
         {r.status !== "PENDING" && (
           <button className="btn" disabled={running || r.status === "SEARCHING"} onClick={recheck}
@@ -294,6 +324,32 @@ export default function RunReview() {
       </div>
 
       <KnownProfilesPanel known={known.data} />
+
+      <div className="card">
+        <div className="card-head">
+          <h3><Icon name="shield" size={17} />Final reviewer override &amp; sign-off</h3>
+          {r.reviewerDecision?.status && <Badge value={r.reviewerDecision.status} />}
+        </div>
+        {r.reviewerDecision && (
+          <p className="muted small">
+            Last override: <b>{r.reviewerDecision.status}</b> by <b>{r.reviewerDecision.reviewedByName || "Reviewer"}</b> on {fmtDate(r.reviewerDecision.reviewedAt)} — “{r.reviewerDecision.note}”
+          </p>
+        )}
+        <label>Reviewer notes (required for manual override / edge cases)
+          <textarea
+            rows={2}
+            placeholder="Reason for manual override (e.g., confirmed identity despite glare/partial web footprint, discrepancy found)…"
+            value={overrideNote}
+            onChange={(e) => setOverrideNote(e.target.value)}
+            disabled={overrideBusy}
+          />
+        </label>
+        <div className="row mt">
+          <button type="button" className="btn approve" disabled={overrideBusy} onClick={() => submitOverride("APPROVE")}>Approve (Clear)</button>
+          <button type="button" className="btn reject" disabled={overrideBusy} onClick={() => submitOverride("REJECT")}>Reject (Issue Found)</button>
+          <button type="button" className="btn" disabled={overrideBusy} onClick={() => submitOverride("NEEDS_REVIEW")}>Needs Review</button>
+        </div>
+      </div>
 
       <h2><Icon name="shield" size={18} />Review</h2>
       <div className="tabs">

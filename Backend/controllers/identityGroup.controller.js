@@ -12,6 +12,7 @@ const {
 
 const { logEvent } = require("../services/verificationLog.service");
 const { sendError } = require("../utils/http");
+const { withCompanyFilter, companyIdOf } = require("../utils/company");
 
 const GROUP_REVIEW_STATUSES = ["PENDING", "APPROVED", "REJECTED"];
 
@@ -33,7 +34,7 @@ const buildGroupsForBgvRun = async (req, res) => {
     }
 
     // Check BGV Run
-    const bgvRun = await BgvRun.findById(bgvRunId);
+    const bgvRun = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: bgvRunId }));
 
     if (!bgvRun) {
       return res.status(404).json({
@@ -204,6 +205,15 @@ const mergeIdentityGroup = async (req, res) => {
       });
     }
 
+    const runDoc = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: bgvRunId })).select("_id").lean();
+    if (!runDoc) {
+      return res.status(404).json({ success: false, message: "BGV run not found" });
+    }
+    const candDoc = await Candidate.findOne(withCompanyFilter(companyIdOf(req), { _id: candidateId })).select("_id").lean();
+    if (!candDoc) {
+      return res.status(404).json({ success: false, message: "Candidate not found" });
+    }
+
     // Reviewer, when an auth middleware sets req.user
     const reviewedBy = req.user?._id || req.user?.id;
 
@@ -288,7 +298,7 @@ const mergeIdentityGroup = async (req, res) => {
 
 const getAllIdentityGroups = async (req, res) => {
   try {
-    const groups = await IdentityGroup.find()
+    const groups = await IdentityGroup.find(withCompanyFilter(companyIdOf(req)))
       .populate("candidate")
       .populate("bgvRun")
       .populate("searchResults")
@@ -331,7 +341,7 @@ const getIdentityGroupsByBgvRun = async (req, res) => {
       });
     }
 
-    const bgvRun = await BgvRun.findById(bgvRunId);
+    const bgvRun = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: bgvRunId }));
 
     if (!bgvRun) {
       return res.status(404).json({
@@ -386,7 +396,7 @@ const getIdentityGroupById = async (req, res) => {
       });
     }
 
-    const group = await IdentityGroup.findById(id)
+    const group = await IdentityGroup.findOne(withCompanyFilter(companyIdOf(req), { _id: id }))
       .populate("candidate")
       .populate("bgvRun")
       .populate("searchResults")
@@ -461,7 +471,7 @@ const updateIdentityGroup = async (req, res) => {
       );
     }
 
-    const existing = await IdentityGroup.findById(id).lean();
+    const existing = await IdentityGroup.findOne(withCompanyFilter(companyIdOf(req), { _id: id })).lean();
 
     if (!existing) {
       return sendError(res, 404, "Identity group not found");

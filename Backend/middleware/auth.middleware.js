@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { sendError, isValidId } = require("../utils/http");
+const { DEFAULT_COMPANY_ID, normalizeCompanyId } = require("../utils/company");
 
 const TOKEN_TTL = () => process.env.JWT_EXPIRES_IN || "12h";
 
@@ -13,11 +14,13 @@ const secret = () => {
   return value;
 };
 
-const signToken = (user) =>
-  jwt.sign({ sub: String(user._id), v: user.tokenVersion || 0 }, secret(), {
+const signToken = (user, activeCompanyId) => {
+  const cid = normalizeCompanyId(activeCompanyId || user.companyId, { fallbackDefault: true });
+  return jwt.sign({ sub: String(user._id), v: user.tokenVersion || 0, cid }, secret(), {
     algorithm: "HS256",
     expiresIn: TOKEN_TTL(),
   });
+};
 
 /**
  * Every protected request must carry "Authorization: Bearer <token>".
@@ -50,12 +53,50 @@ const requireAuth = async (req, res, next) => {
       return sendError(res, 401, "Session expired or invalid - please log in again");
     }
 
+    const sessionCid = normalizeCompanyId(payload.cid || user.companyId || DEFAULT_COMPANY_ID, {
+      fallbackDefault: true,
+    });
+
+    if (!user.hasCompanyAccess(sessionCid)) {
+      return sendError(
+        res,
+        403,
+        `You do not have access to company workspace "${sessionCid}"`,
+        null,
+        { activeCompanyId: sessionCid, allowedCompanies: user.accessibleCompanies() }
+      );
+    }
+
+    let activeCompanyId = sessionCid;
+    const requestedHeaderCid = req.headers["x-company-id"];
+    if (requestedHeaderCid !== undefined && String(requestedHeaderCid).trim() !== "") {
+      const overrideCid = normalizeCompanyId(requestedHeaderCid);
+      if (!overrideCid) {
+        return sendError(res, 400, "Invalid X-Company-Id header");
+      }
+      if (!user.hasCompanyAccess(overrideCid)) {
+        return sendError(
+          res,
+          403,
+          `You do not have access to requested company workspace "${overrideCid}"`,
+          null,
+          { requestedCompanyId: overrideCid, allowedCompanies: user.accessibleCompanies() }
+        );
+      }
+      activeCompanyId = overrideCid;
+    }
+
+    req.companyId = activeCompanyId;
     req.user = {
       _id: user._id,
       id: String(user._id),
       name: user.name,
       email: user.email,
       role: user.role,
+      companyId: activeCompanyId,
+      homeCompanyId: normalizeCompanyId(user.companyId, { fallbackDefault: true }),
+      companyIds: user.accessibleCompanies(),
+      isSuperAdmin: Boolean(user.isSuperAdmin),
     };
 
     return next();

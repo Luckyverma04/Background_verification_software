@@ -118,6 +118,32 @@ export default function RunReport() {
           </section>
         )}
 
+        {(r.run.reviewerDecision || c.reviewerDecision || r.run.reviewedBy) && (() => {
+          const rd = r.run.reviewerDecision || c.reviewerDecision;
+          return (
+            <section>
+              <h2>Reviewer Sign-Off &amp; Remarks</h2>
+              <dl className="report-dl">
+                <dt>Decision</dt><dd>{rd?.action || r.run.finalResult || "—"} ({rd?.status || r.run.status})</dd>
+                <dt>Reviewer</dt><dd>{rd?.reviewedByName || r.run.reviewedBy?.name || "—"}{(rd?.reviewedByEmail || r.run.reviewedBy?.email) ? ` (${rd?.reviewedByEmail || r.run.reviewedBy?.email})` : ""}</dd>
+                <dt>Signed off at</dt><dd>{fmtDate(rd?.reviewedAt || r.run.reviewedAt)}</dd>
+                <dt>Remarks</dt><dd>{rd?.note || r.run.notes || "—"}</dd>
+              </dl>
+            </section>
+          );
+        })()}
+
+        {(c.faceVerification || c.documentVerification) && (
+          <section>
+            <h2>Document &amp; Face Verification</h2>
+            <dl className="report-dl">
+              <dt>Face status</dt><dd>{c.faceVerification?.status || "PENDING"}{c.faceVerification?.confidence_score != null ? ` (${c.faceVerification.confidence_score.toFixed(1)}%)` : ""}</dd>
+              <dt>OCR status</dt><dd>{c.documentVerification?.status || "PENDING"}</dd>
+              {c.faceVerification?.errors?.length > 0 && <><dt>Face notes</dt><dd>{c.faceVerification.errors.join("; ")}</dd></>}
+            </dl>
+          </section>
+        )}
+
         <section>
           <h2>Verified profiles ({r.verifiedProfiles.length})</h2>
           <p className="muted small">Confirmed by a named reviewer as belonging to the candidate.</p>

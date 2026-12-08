@@ -216,6 +216,7 @@ const seedKnowledgeBaseResults = async ({ candidate, bgvRunId, skipKeys = null }
 
     try {
       await SearchResult.create({
+        companyId: src.companyId,
         bgvRun: bgvRunId,
         platform: src.platform,
         profileUrl,

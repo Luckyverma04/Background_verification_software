@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { api } from "../api/client";
+import { api, errMsg } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import Icon from "../components/Icon";
 import { Avatar } from "../components/ui";
@@ -14,10 +14,11 @@ const SECTIONS = [
   ["/account", "My account"],
 ];
 
-export default function Topbar({ onMenu }) {
-  const { user, logout } = useAuth();
+export default function Topbar({ onMenu, theme = "light", onToggleTheme }) {
+  const { user, companies, switchCompany, logout } = useAuth();
   const { pathname } = useLocation();
   const [online, setOnline] = useState(null);
+  const [switching, setSwitching] = useState(false);
 
   useEffect(() => {
     const ping = () =>
@@ -28,6 +29,20 @@ export default function Topbar({ onMenu }) {
   }, []);
 
   const section = SECTIONS.find(([p]) => pathname.startsWith(p))?.[1] || "Dashboard";
+  const canSwitch = (companies?.length > 1) || user?.isSuperAdmin;
+
+  const onSwitch = async (e) => {
+    const next = e.target.value;
+    if (!next || next === user?.companyId) return;
+    setSwitching(true);
+    try {
+      await switchCompany(next);
+    } catch (err) {
+      window.alert(errMsg(err));
+    } finally {
+      setSwitching(false);
+    }
+  };
 
   return (
     <header className="topbar">
@@ -36,6 +51,38 @@ export default function Topbar({ onMenu }) {
         <span className="crumb">{section}</span>
       </div>
       <div className="row">
+        {onToggleTheme && (
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={onToggleTheme}
+            title={`Switch to ${theme === "dark" ? "Light" : "Dark"} mode`}
+            aria-label={`Switch to ${theme === "dark" ? "Light" : "Dark"} mode`}
+          >
+            <Icon name={theme === "dark" ? "sun" : "moon"} size={15} />
+            <span className="hide-sm">{theme === "dark" ? "Light" : "Dark"}</span>
+          </button>
+        )}
+        {user?.companyId && (
+          canSwitch ? (
+            <label className="row small" style={{ gap: 6, margin: 0 }}>
+              <span className="muted hide-sm">Company:</span>
+              <select
+                aria-label="Active company"
+                value={user.companyId}
+                disabled={switching}
+                onChange={onSwitch}
+                style={{ width: "auto", padding: "4px 8px", fontSize: 12.5 }}
+              >
+                {[...new Set([user.companyId, ...(companies || [])])].map((cid) => (
+                  <option key={cid} value={cid}>{cid}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <span className="badge violet" title="Active company workspace"><i />{user.companyId}</span>
+          )
+        )}
         <span className={`pill ${online === null ? "" : online ? "ok" : "bad"}`} title="Backend API status">
           <i /> <span className="hide-sm">{online === null ? "Checking API…" : online ? "API connected" : "API offline"}</span>
         </span>

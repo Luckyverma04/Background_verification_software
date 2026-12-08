@@ -3,6 +3,7 @@ const express = require("express");
 const {
   createLog,
   getLogsByRun,
+  getLogsByCandidate,
   getLogById,
 } = require("../controllers/verificationLog.controller");
 
@@ -19,6 +20,12 @@ router.post("/", createLog);
 // GET /api/verification-logs/run/:bgvRunId
 // ==========================================
 router.get("/run/:bgvRunId", getLogsByRun);
+
+// ==========================================
+// GET LOGS BY CANDIDATE
+// GET /api/verification-logs/candidate/:candidateId
+// ==========================================
+router.get("/candidate/:candidateId", getLogsByCandidate);
 
 // ==========================================
 // GET LOG BY ID

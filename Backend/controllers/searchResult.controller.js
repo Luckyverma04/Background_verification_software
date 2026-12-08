@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const SearchResult = require("../models/SearchResult");
 const { getPagination, buildPagination } = require("../utils/http");
 const BgvRun = require("../models/BgvRun");
+const { withCompanyFilter, companyIdOf } = require("../utils/company");
 
 // ==========================================
 // CREATE SEARCH RESULT
@@ -38,7 +39,7 @@ const createSearchResult = async (req, res) => {
     // ------------------------------------------
     // Check BGV Run exists
     // ------------------------------------------
-    const run = await BgvRun.findById(bgvRun);
+    const run = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: bgvRun }));
 
     if (!run) {
       return res.status(404).json({
@@ -53,6 +54,7 @@ const createSearchResult = async (req, res) => {
     // ------------------------------------------
     const searchResult = await SearchResult.create({
       ...req.body,
+      companyId: run.companyId || companyIdOf(req),
       bgvRun,
     });
 
@@ -98,13 +100,14 @@ const getAllSearchResults = async (req, res) => {
       maxLimit: 500,
     });
 
+    const scoped = withCompanyFilter(companyIdOf(req));
     const [results, total] = await Promise.all([
-      SearchResult.find()
+      SearchResult.find(scoped)
         .populate("bgvRun")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
-      SearchResult.countDocuments(),
+      SearchResult.countDocuments(scoped),
     ]);
 
     return res.status(200).json({
@@ -147,7 +150,7 @@ const getResultsByBgvRun = async (req, res) => {
     // ------------------------------------------
     // Check BGV Run exists
     // ------------------------------------------
-    const run = await BgvRun.findById(bgvRunId);
+    const run = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: bgvRunId }));
 
     if (!run) {
       return res.status(404).json({
@@ -213,7 +216,7 @@ const getSearchResultById = async (req, res) => {
     // ------------------------------------------
     // Find SearchResult
     // ------------------------------------------
-    const result = await SearchResult.findById(id)
+    const result = await SearchResult.findOne(withCompanyFilter(companyIdOf(req), { _id: id }))
       .populate("bgvRun");
 
     if (!result) {
@@ -268,8 +271,8 @@ const updateSearchResult = async (req, res) => {
     // ------------------------------------------
     // Update SearchResult
     // ------------------------------------------
-    const result = await SearchResult.findByIdAndUpdate(
-      id,
+    const result = await SearchResult.findOneAndUpdate(
+      withCompanyFilter(companyIdOf(req), { _id: id }),
       updateData,
       {
         returnDocument: "after",
@@ -322,7 +325,7 @@ const deleteSearchResult = async (req, res) => {
     // ------------------------------------------
     // Find result
     // ------------------------------------------
-    const result = await SearchResult.findById(id);
+    const result = await SearchResult.findOne(withCompanyFilter(companyIdOf(req), { _id: id }));
 
     if (!result) {
       return res.status(404).json({

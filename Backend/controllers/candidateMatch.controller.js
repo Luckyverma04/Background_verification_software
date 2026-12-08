@@ -15,6 +15,7 @@ const {
 const { logEvent } = require("../services/verificationLog.service");
 const { recomputeFinalResult } = require("../services/finalResult.service");
 const { sendError } = require("../utils/http");
+const { belongsToCompany, withCompanyFilter, companyIdOf } = require("../utils/company");
 
 const REVIEW_STATUSES = ["PENDING", "APPROVED", "REJECTED"];
 
@@ -65,7 +66,7 @@ const createCandidateMatch = async (req, res) => {
       });
     }
 
-    const run = await BgvRun.findById(bgvRun);
+    const run = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: bgvRun }));
 
     if (!run) {
       return res.status(404).json({
@@ -74,7 +75,7 @@ const createCandidateMatch = async (req, res) => {
       });
     }
 
-    const candidateData = await Candidate.findById(candidate);
+    const candidateData = await Candidate.findOne(withCompanyFilter(companyIdOf(req), { _id: candidate }));
 
     if (!candidateData) {
       return res.status(404).json({
@@ -104,7 +105,10 @@ const createCandidateMatch = async (req, res) => {
       });
     }
 
-    const match = await CandidateMatch.create(req.body);
+    const match = await CandidateMatch.create({
+      ...req.body,
+      companyId: candidateData.companyId || companyIdOf(req),
+    });
 
     await BgvRun.findByIdAndUpdate(bgvRun, {
       $inc: {
@@ -138,7 +142,7 @@ const createCandidateMatch = async (req, res) => {
 
 const getAllCandidateMatches = async (req, res) => {
   try {
-    const matches = await CandidateMatch.find()
+    const matches = await CandidateMatch.find(withCompanyFilter(companyIdOf(req)))
       .populate("candidate")
       .populate("bgvRun")
       .populate("searchResult")
@@ -190,7 +194,7 @@ const getMatchesByBgvRun = async (req, res) => {
     // Check BGV Run exists
     // ----------------------------------------------
 
-    const run = await BgvRun.findById(bgvRunId);
+    const run = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: bgvRunId }));
 
     if (!run) {
       return res.status(404).json({
@@ -300,7 +304,7 @@ const getPlatformMatchesForReview = async (req, res) => {
       return res.status(400).json({ success: false, message: "Unknown platform", platform });
     }
 
-    if (!(await BgvRun.exists({ _id: bgvRunId }))) {
+    if (!(await BgvRun.exists(withCompanyFilter(companyIdOf(req), { _id: bgvRunId })))) {
       return res.status(404).json({ success: false, message: "BGV run not found" });
     }
 
@@ -362,7 +366,7 @@ const getTopRelevantMatchesForReview = async (
     // Check BGV Run exists
     // ----------------------------------------------
 
-    const run = await BgvRun.findById(bgvRunId);
+    const run = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: bgvRunId }));
 
     if (!run) {
       return res.status(404).json({
@@ -462,7 +466,7 @@ const getCandidateMatchById = async (req, res) => {
       });
     }
 
-    const match = await CandidateMatch.findById(id)
+    const match = await CandidateMatch.findOne(withCompanyFilter(companyIdOf(req), { _id: id }))
       .populate("candidate")
       .populate("bgvRun")
       .populate("searchResult");
@@ -544,7 +548,7 @@ const updateCandidateMatch = async (req, res) => {
       return sendError(res, 400, "reviewerNotes must be text (max 2000 characters)");
     }
 
-    const before = await CandidateMatch.findById(id).lean();
+    const before = await CandidateMatch.findOne(withCompanyFilter(companyIdOf(req), { _id: id })).lean();
 
     if (!before) {
       return sendError(res, 404, "Candidate match not found");
@@ -698,7 +702,7 @@ const deleteCandidateMatch = async (req, res) => {
     }
 
     const match =
-      await CandidateMatch.findById(id);
+      await CandidateMatch.findOne(withCompanyFilter(companyIdOf(req), { _id: id }));
 
     if (!match) {
       return res.status(404).json({

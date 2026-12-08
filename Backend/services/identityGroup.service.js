@@ -1446,6 +1446,8 @@ const saveIdentityGroups = async ({
   bgvRunId,
 }) => {
   const savedGroups = [];
+  const candDoc = await Candidate.findById(candidateId).select("companyId").lean();
+  const companyId = candDoc?.companyId || "DEFAULT";
 
   for (const group of groups) {
     if (!group.searchResults.length) {
@@ -1464,6 +1466,7 @@ const saveIdentityGroups = async ({
 
     const identityGroup =
       await IdentityGroup.create({
+        companyId,
         bgvRun: bgvRunId,
         candidate: candidateId,
 
@@ -2401,9 +2404,11 @@ const confirmIdentityMerge = async ({
     savedId = updated._id;
   } else {
     action = "CREATED";
+    const candDoc = await Candidate.findById(candidateId).select("companyId").lean();
 
     const created =
       await IdentityGroup.create({
+        companyId: candDoc?.companyId || "DEFAULT",
         bgvRun: bgvRunId,
         candidate: candidateId,
         ...payload,

@@ -1,11 +1,26 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { getCandidates, getRuns, getStats } from "../api/client";
-import { BarChart, HBarList, Legend } from "../components/Charts";
+import { BarChart, CircleChart, HBarList, Legend } from "../components/Charts";
 import { useAuth } from "../auth/AuthContext";
 import Icon from "../components/Icon";
 import useAsync from "../components/useAsync";
 import { Avatar, Badge, Empty, ErrorBox, Loading, PageHeader, Stat, fmtDate } from "../components/ui";
+
+const PANELS_KEY = "bgv.dashboardPanels";
+
+function getInitialPanels() {
+  try {
+    const raw = localStorage.getItem(PANELS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return { review: Boolean(parsed.review), recent: Boolean(parsed.recent) };
+    }
+  } catch {
+    /* ignore */
+  }
+  return { review: false, recent: false };
+}
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -92,6 +107,8 @@ function Activity() {
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const [panels, setPanels] = useState(getInitialPanels);
+  const [burgerOpen, setBurgerOpen] = useState(false);
   const { data, loading, error, reload } = useAsync(async () => {
     const [candidates, runs] = await Promise.all([getCandidates(), getRuns()]);
     return { candidates, runs };
@@ -100,10 +117,57 @@ export default function Dashboard() {
   if (loading) return <Loading />;
   if (error) return <ErrorBox message={error} onRetry={reload} />;
 
+  const togglePanel = (key) => {
+    setPanels((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem(PANELS_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+
+  const setAllPanels = (open) => {
+    const next = { review: open, recent: open };
+    setPanels(next);
+    setBurgerOpen(false);
+    try {
+      localStorage.setItem(PANELS_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  };
+
   const { candidates, runs } = data;
   const needsReview = runs.filter((r) => r.status === "REVIEW_REQUIRED");
   const done = runs.filter((r) => r.status === "COMPLETED").length;
   const firstName = String(user?.name || "").split(" ")[0];
+
+  const faceMatched = candidates.filter((c) => c.faceVerification?.status === "MATCH").length;
+  const faceMismatch = candidates.filter((c) => c.faceVerification?.status === "MISMATCH").length;
+  const docReview = candidates.filter((c) => c.documentVerification?.status === "REVIEW_REQUIRED").length;
+  const pendingChecks = Math.max(0, candidates.length - faceMatched - faceMismatch - docReview);
+
+  const runClear = runs.filter((r) => r.finalResult === "CLEAR").length;
+  const runIssue = runs.filter((r) => r.finalResult === "ISSUE_FOUND").length;
+  const runInconclusive = runs.filter((r) => r.finalResult === "INCONCLUSIVE").length;
+  const runInProgress = Math.max(0, runs.length - runClear - runIssue - runInconclusive);
+
+  const pieSlices = [
+    { key: "clear", label: "Clear", value: runClear, color: "var(--chart-ok)" },
+    { key: "issue", label: "Issue found", value: runIssue, color: "var(--chart-bad)" },
+    { key: "inconclusive", label: "Inconclusive", value: runInconclusive, color: "var(--amber)" },
+    { key: "progress", label: "Pending / Review", value: runInProgress, color: "var(--chart-1)" },
+  ];
+
+  const donutSlices = [
+    { key: "face-match", label: "Face matched", value: faceMatched, color: "var(--chart-ok)" },
+    { key: "face-mismatch", label: "Face mismatch", value: faceMismatch, color: "var(--chart-bad)" },
+    { key: "doc-review", label: "Doc review", value: docReview, color: "var(--amber)" },
+    { key: "other", label: "Pending / Other", value: pendingChecks, color: "var(--blue)" },
+  ];
 
   return (
     <>
@@ -119,77 +183,192 @@ export default function Dashboard() {
         <Stat icon="check" label="Completed" value={done} tone="green" />
       </div>
 
-      <div className="two-col">
-        <div className="card flush">
-          <div className="card-head">
-            <h3><Icon name="clock" size={17} />Needs your review</h3>
-            {needsReview.length > 0 && <Badge value={`${needsReview.length} waiting`} tone="amber" />}
+      <div className="panel-controls">
+        <div className="row">
+          <div className="burger-menu-wrap">
+            <button
+              type="button"
+              className="btn small"
+              aria-expanded={burgerOpen}
+              onClick={() => setBurgerOpen((o) => !o)}
+            >
+              <Icon name="menu" size={15} />
+              Quick panels
+              <Badge value={`${(panels.review ? 1 : 0) + (panels.recent ? 1 : 0)}/2 open`} tone="blue" />
+            </button>
+            {burgerOpen && (
+              <div className="burger-popover" role="menu">
+                <button type="button" className="burger-item" onClick={() => togglePanel("review")}>
+                  <span>Needs your review ({needsReview.length})</span>
+                  <Badge value={panels.review ? "ON" : "OFF"} tone={panels.review ? "green" : "gray"} />
+                </button>
+                <button type="button" className="burger-item" onClick={() => togglePanel("recent")}>
+                  <span>Recent runs ({runs.length})</span>
+                  <Badge value={panels.recent ? "ON" : "OFF"} tone={panels.recent ? "green" : "gray"} />
+                </button>
+                <hr className="divider" style={{ margin: "4px 0" }} />
+                <div className="row" style={{ justifyContent: "space-between", padding: "0 4px" }}>
+                  <button type="button" className="btn small ghost" onClick={() => setAllPanels(true)}>Open both</button>
+                  <button type="button" className="btn small ghost" onClick={() => setAllPanels(false)}>Close both</button>
+                </div>
+              </div>
+            )}
           </div>
-          {needsReview.length === 0 ? (
-            <Empty icon="check" title="All caught up">No verification is waiting for a decision.</Empty>
-          ) : (
-            <div className="table-wrap">
-              <table>
-                <tbody>
-                  {needsReview.slice(0, 8).map((r) => (
-                    <tr key={r._id}>
-                      <td>
-                        <div className="person">
-                          <Avatar name={r.candidate?.fullName} size={34} />
-                          <div className="stack" style={{ gap: 0 }}>
-                            <b>{r.candidate?.fullName || "—"}</b>
-                            <span className="sub">{r.matchedResults ?? 0} relevant matches · {fmtDate(r.updatedAt)}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="actions-cell"><Link className="btn small primary" to={`/runs/${r._id}`}>Review<Icon name="arrowRight" size={14} /></Link></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <button
+            type="button"
+            className={`btn small ${panels.review ? "primary" : ""}`}
+            onClick={() => togglePanel("review")}
+          >
+            <Icon name="clock" size={14} />
+            Needs review ({needsReview.length})
+          </button>
+          <button
+            type="button"
+            className={`btn small ${panels.recent ? "primary" : ""}`}
+            onClick={() => togglePanel("recent")}
+          >
+            <Icon name="list" size={14} />
+            Recent runs ({runs.length})
+          </button>
         </div>
+        {(panels.review || panels.recent) && (
+          <button type="button" className="btn small ghost" onClick={() => setAllPanels(false)}>
+            Collapse both
+          </button>
+        )}
+      </div>
 
-        <div className="card flush">
-          <div className="card-head">
-            <h3><Icon name="list" size={17} />Recent runs</h3>
-            <Link to="/runs" className="small">View all</Link>
-          </div>
-          {runs.length === 0 ? (
-            <Empty icon="shield" title="No runs yet" action={<Link className="btn small primary" to="/candidates">Start from Candidates</Link>}>
-              Start a verification from a candidate's page.
-            </Empty>
-          ) : (
-            <div className="table-wrap">
-              <table>
-                <tbody>
-                  {runs.slice(0, 6).map((r) => (
-                    <tr key={r._id}>
-                      <td>
-                        <div className="person">
-                          <Avatar name={r.candidate?.fullName} size={34} />
-                          <div className="stack" style={{ gap: 0 }}>
-                            <Link to={`/runs/${r._id}`}><b>{r.candidate?.fullName || "—"}</b></Link>
-                            <span className="sub">{fmtDate(r.startedAt || r.createdAt)}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="actions-cell"><Badge value={r.finalResult || r.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      {(panels.review || panels.recent) && (
+        <div className={panels.review && panels.recent ? "two-col" : ""} style={{ marginBottom: 16 }}>
+          {panels.review && (
+            <div className="card flush collapsible-card is-open">
+              <div className="card-head" onClick={() => togglePanel("review")}>
+                <h3><Icon name="clock" size={17} />Needs your review</h3>
+                <div className="row">
+                  {needsReview.length > 0 && <Badge value={`${needsReview.length} waiting`} tone="amber" />}
+                  <button
+                    type="button"
+                    className="btn small ghost"
+                    onClick={(e) => { e.stopPropagation(); togglePanel("review"); }}
+                    aria-label="Hide Needs your review"
+                  >
+                    Hide
+                  </button>
+                </div>
+              </div>
+              {needsReview.length === 0 ? (
+                <Empty icon="check" title="All caught up">No verification is waiting for a decision.</Empty>
+              ) : (
+                <div className="table-wrap sticky-head collapsible-body">
+                  <table>
+                    <tbody>
+                      {needsReview.slice(0, 8).map((r) => (
+                        <tr key={r._id}>
+                          <td>
+                            <div className="person">
+                              <Avatar name={r.candidate?.fullName} size={34} />
+                              <div className="stack" style={{ gap: 0 }}>
+                                <b>{r.candidate?.fullName || "—"}</b>
+                                <span className="sub">{r.matchedResults ?? 0} relevant matches · {fmtDate(r.updatedAt)}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="actions-cell"><Link className="btn small primary" to={`/runs/${r._id}`}>Review<Icon name="arrowRight" size={14} /></Link></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {panels.recent && (
+            <div className="card flush collapsible-card is-open">
+              <div className="card-head" onClick={() => togglePanel("recent")}>
+                <h3><Icon name="list" size={17} />Recent runs</h3>
+                <div className="row">
+                  <Link to="/runs" className="small" onClick={(e) => e.stopPropagation()}>View all</Link>
+                  <button
+                    type="button"
+                    className="btn small ghost"
+                    onClick={(e) => { e.stopPropagation(); togglePanel("recent"); }}
+                    aria-label="Hide Recent runs"
+                  >
+                    Hide
+                  </button>
+                </div>
+              </div>
+              {runs.length === 0 ? (
+                <Empty icon="shield" title="No runs yet" action={<Link className="btn small primary" to="/candidates">Start from Candidates</Link>}>
+                  Start a verification from a candidate's page.
+                </Empty>
+              ) : (
+                <div className="table-wrap sticky-head collapsible-body">
+                  <table>
+                    <tbody>
+                      {runs.slice(0, 6).map((r) => (
+                        <tr key={r._id}>
+                          <td>
+                            <div className="person">
+                              <Avatar name={r.candidate?.fullName} size={34} />
+                              <div className="stack" style={{ gap: 0 }}>
+                                <Link to={`/runs/${r._id}`}><b>{r.candidate?.fullName || "—"}</b></Link>
+                                <span className="sub">{fmtDate(r.startedAt || r.createdAt)}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="actions-cell"><Badge value={r.finalResult || r.status} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </div>
-      </div>
+      )}
+
       <div className="stats">
-        <Stat icon="check" label="Face matched" value={candidates.filter(candidate => candidate.faceVerification?.status === "MATCH").length} tone="ok" />
-        <Stat icon="shield" label="Face mismatch" value={candidates.filter(candidate => candidate.faceVerification?.status === "MISMATCH").length} tone="bad" />
-        <Stat icon="list" label="Document review" value={candidates.filter(candidate => candidate.documentVerification?.status === "REVIEW_REQUIRED").length} tone="brand" />
+        <Stat icon="check" label="Face matched" value={faceMatched} tone="green" />
+        <Stat icon="shield" label="Face mismatch" value={faceMismatch} tone="red" />
+        <Stat icon="list" label="Document review" value={docReview} tone="brand" />
       </div>
+
       <Activity />
+
+      <div className="row" style={{ justifyContent: "space-between", margin: "28px 0 12px" }}>
+        <h2 style={{ margin: 0 }}><Icon name="sparkle" size={18} />Charts</h2>
+        <span className="muted small">Circular verification distribution</span>
+      </div>
+      <div className="chart-grid">
+        <div className="card">
+          <div className="card-head">
+            <h3>Pie Chart · Run Outcomes</h3>
+            <span className="muted small">{runs.length} runs</span>
+          </div>
+          <CircleChart
+            variant="pie"
+            slices={pieSlices}
+            title="Pie chart of verification run outcomes"
+            emptyText="Run outcomes will appear here once verifications run."
+          />
+        </div>
+        <div className="card">
+          <div className="card-head">
+            <h3>Donut Chart · Identity &amp; Doc Checks</h3>
+            <span className="muted small">{candidates.length} candidates</span>
+          </div>
+          <CircleChart
+            variant="donut"
+            slices={donutSlices}
+            centerLabel="Candidates"
+            title="Donut chart of candidate identity and document checks"
+            emptyText="Candidate verification checks will appear here."
+          />
+        </div>
+      </div>
     </>
   );
 }

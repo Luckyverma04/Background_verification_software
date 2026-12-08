@@ -198,6 +198,7 @@ const recomputeFinalResult = async (bgvRunId, { performedBy, manualOverride, saf
 
     if (changed) {
       await logEvent({
+        companyId: run.companyId,
         bgvRun: run._id,
         candidate: run.candidate,
         action: "FINAL_RESULT",
@@ -207,6 +208,17 @@ const recomputeFinalResult = async (bgvRunId, { performedBy, manualOverride, saf
         performedBy,
         metadata: { counts: decision.counts, reasons: decision.reasons },
         idempotencyKey: `final:${run._id}:${previous}->${decision.finalResult}:${decision.counts.approved ?? 0}:${decision.counts.pendingReview ?? 0}`,
+      });
+    }
+
+    if (changed && ["CLEAR", "ISSUE_FOUND", "REVIEW_REQUIRED", "INCONCLUSIVE"].includes(decision.finalResult)) {
+      const { triggerAutoWriteBack } = require("./sheetWriteBack.service");
+      setImmediate(() => {
+        triggerAutoWriteBack({
+          candidateId: run.candidate,
+          bgvRunId: run._id,
+          companyId: run.companyId,
+        }).catch(() => {});
       });
     }
 

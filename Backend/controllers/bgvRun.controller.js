@@ -29,6 +29,7 @@ const {
   getPagination,
   buildPagination,
 } = require("../utils/http");
+const { belongsToCompany, withCompanyFilter, companyIdOf } = require("../utils/company");
 
 // Statuses during which a second search/match request must be refused
 // (it would run the same paid searches twice and race on the same data).
@@ -53,7 +54,7 @@ const loadRun = async (req, res) => {
 
   const bgvRun = await BgvRun.findById(id);
 
-  if (!bgvRun) {
+  if (!bgvRun || (req.companyId && !belongsToCompany(bgvRun, req.companyId))) {
     sendError(res, 404, "BGV run not found");
     return null;
   }
@@ -147,7 +148,9 @@ const createBgvRun = async (req, res) => {
       });
     }
 
-    const candidate = await Candidate.findById(candidateId);
+    const candidate = req.companyId
+      ? await Candidate.findOne(withCompanyFilter(req.companyId, { _id: candidateId }))
+      : await Candidate.findById(candidateId);
 
     if (!candidate) {
       return sendError(res, 404, "Candidate not found");
@@ -171,6 +174,7 @@ const createBgvRun = async (req, res) => {
     }
 
     const bgvRun = await BgvRun.create({
+      companyId: candidate.companyId || companyIdOf(req),
       candidate: candidateId,
       status: "PENDING",
       startedAt: new Date(),
@@ -225,13 +229,15 @@ const getAllBgvRuns = async (req, res) => {
       filter.candidate = req.query.candidateId;
     }
 
+    const scopedFilter = withCompanyFilter(companyIdOf(req), filter);
+
     const [runs, total] = await Promise.all([
-      BgvRun.find(filter)
+      BgvRun.find(scopedFilter)
         .populate("candidate")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
-      BgvRun.countDocuments(filter),
+      BgvRun.countDocuments(scopedFilter),
     ]);
 
     return res.status(200).json({
@@ -260,7 +266,7 @@ const getBgvRunById = async (req, res) => {
       return sendError(res, 400, "Invalid BGV run ID", null, { received: id });
     }
 
-    const run = await BgvRun.findById(id).populate("candidate");
+    const run = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: id })).populate("candidate");
 
     if (!run) {
       return sendError(res, 404, "BGV run not found");
@@ -672,8 +678,8 @@ const updateBgvRun = async (req, res) => {
       );
     }
 
-    const run = await BgvRun.findByIdAndUpdate(
-      id,
+    const run = await BgvRun.findOneAndUpdate(
+      withCompanyFilter(companyIdOf(req), { _id: id }),
       { notes: body.notes },
       { returnDocument: "after", runValidators: true }
     );
@@ -709,7 +715,7 @@ const getRunPlatforms = async (req, res) => {
       return sendError(res, 400, "Invalid BGV run ID", null, { received: id });
     }
 
-    if (!(await BgvRun.exists({ _id: id }))) {
+    if (!(await BgvRun.exists(withCompanyFilter(companyIdOf(req), { _id: id })))) {
       return sendError(res, 404, "BGV run not found");
     }
 
@@ -728,7 +734,7 @@ const getFinalResult = async (req, res) => {
       return sendError(res, 400, "Invalid BGV run ID", null, { received: id });
     }
 
-    const exists = await BgvRun.exists({ _id: id });
+    const exists = await BgvRun.exists(withCompanyFilter(companyIdOf(req), { _id: id }));
     if (!exists) return sendError(res, 404, "BGV run not found");
 
     await recomputeFinalResult(id, { performedBy: reviewer(req) });
@@ -771,7 +777,7 @@ const setFinalResult = async (req, res) => {
       return sendError(res, 400, "A written reason (min 5 characters) is required");
     }
 
-    const exists = await BgvRun.exists({ _id: id });
+    const exists = await BgvRun.exists(withCompanyFilter(companyIdOf(req), { _id: id }));
     if (!exists) return sendError(res, 404, "BGV run not found");
 
     await recomputeFinalResult(id, {
@@ -811,7 +817,7 @@ const enrichBgvRunImages = async (req, res) => {
       return sendError(res, 400, "Invalid BGV run ID", null, { received: id });
     }
 
-    const bgvRun = await BgvRun.findById(id);
+    const bgvRun = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: id }));
 
     if (!bgvRun) {
       return sendError(res, 404, "BGV run not found");
@@ -845,7 +851,7 @@ const renormalizeBgvRun = async (req, res) => {
       return sendError(res, 400, "Invalid BGV run ID", null, { received: id });
     }
 
-    const bgvRun = await BgvRun.findById(id);
+    const bgvRun = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: id }));
 
     if (!bgvRun) {
       return sendError(res, 404, "BGV run not found");
@@ -872,6 +878,81 @@ const renormalizeBgvRun = async (req, res) => {
 };
 
 // ==========================================
+// MANUAL REVIEWER OVERRIDE FOR BGV RUN
+// POST /api/bgv-runs/:id/review
+// ==========================================
+const reviewBgvRun = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidId(id)) {
+      return sendError(res, 400, "Invalid BGV run ID", null, { received: id });
+    }
+    const run = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: id })).lean();
+    if (!run) {
+      return sendError(res, 404, "BGV run not found");
+    }
+    const { applyReviewerOverride } = require("../services/reviewerOverride.service");
+    const action = req.body?.action || req.body?.decision;
+    const note = req.body?.note ?? req.body?.notes ?? req.body?.reason;
+    const data = await applyReviewerOverride({
+      candidateId: run.candidate,
+      bgvRunId: run._id,
+      action,
+      note,
+      user: req.user,
+      companyId: companyIdOf(req),
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Reviewer decision recorded",
+      data,
+    });
+  } catch (error) {
+    if (error?.statusCode) {
+      return sendError(res, error.statusCode, error.message);
+    }
+    console.error("Review BGV run error:", error);
+    return sendError(res, 500, "Failed to record reviewer decision", error);
+  }
+};
+
+// ==========================================
+// PUSH BGV RUN OUTCOME TO GOOGLE SHEETS
+// POST /api/bgv-runs/:id/push-sheet
+// ==========================================
+const pushRunToSheet = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidId(id)) {
+      return sendError(res, 400, "Invalid BGV run ID", null, { received: id });
+    }
+    const run = await BgvRun.findOne(withCompanyFilter(companyIdOf(req), { _id: id })).lean();
+    if (!run) {
+      return sendError(res, 404, "BGV run not found");
+    }
+    const { pushCandidateStatusToSheet } = require("../services/sheetWriteBack.service");
+    const data = await pushCandidateStatusToSheet({
+      candidateId: run.candidate,
+      bgvRunId: run._id,
+      targetTab: req.body?.tab || null,
+      companyId: companyIdOf(req),
+      user: req.user,
+    });
+    return res.status(200).json({
+      success: true,
+      message: `Status pushed to Google Sheet tab "${data.tab}"`,
+      data,
+    });
+  } catch (error) {
+    if (error?.statusCode) {
+      return sendError(res, error.statusCode, error.message);
+    }
+    console.error("Push BGV run to sheet error:", error);
+    return sendError(res, 500, "Failed to push status to Google Sheet", error);
+  }
+};
+
+// ==========================================
 // EXPORT CONTROLLERS
 // ==========================================
 module.exports = {
@@ -884,6 +965,8 @@ module.exports = {
   getFinalResult,
   getRunPlatforms,
   setFinalResult,
+  reviewBgvRun,
+  pushRunToSheet,
   renormalizeBgvRun,
   enrichBgvRunImages,
 };

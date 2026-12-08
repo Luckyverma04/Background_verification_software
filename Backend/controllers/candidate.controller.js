@@ -7,9 +7,24 @@ const {
   getPagination,
   buildPagination,
 } = require("../utils/http");
+const { withCompanyFilter, companyIdOf } = require("../utils/company");
 
 // Never taken from the request body.
-const PROTECTED_FIELDS = ["_id", "__v", "createdAt", "updatedAt", "faceVerification", "documentVersion", "documentImages", "documentGoogleOwner", "documentVerification"];
+const PROTECTED_FIELDS = [
+  "_id",
+  "__v",
+  "companyId",
+  "createdAt",
+  "updatedAt",
+  "faceVerification",
+  "documentVersion",
+  "documentImages",
+  "documentGoogleOwner",
+  "documentVerification",
+  "reviewerDecision",
+  "reviewHistory",
+  "sheetWriteBack",
+];
 
 const stripProtected = (body = {}) => {
   const data = { ...body };
@@ -49,7 +64,10 @@ const createCandidate = async (req, res) => {
     }
 
     // Candidate data is personal data: it is not written to the logs.
-    const candidate = await Candidate.create(data);
+    const candidate = await Candidate.create({
+      ...data,
+      companyId: companyIdOf(req),
+    });
 
     res.status(201).json({
       success: true,
@@ -79,9 +97,10 @@ const getAllCandidates = async (req, res) => {
       filter.$or = ["fullName", "email", "phone", "idNumber", "currentCompany", "currentJobTitle"].map(field => ({ [field]: new RegExp(literal, "i") }));
     }
     if (req.query.faceStatus) filter["faceVerification.status"] = String(req.query.faceStatus);
+    const scopedFilter = withCompanyFilter(companyIdOf(req), filter);
     const [candidates, total] = await Promise.all([
-      Candidate.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit),
-      Candidate.countDocuments(filter),
+      Candidate.find(scopedFilter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit),
+      Candidate.countDocuments(scopedFilter),
     ]);
 
     res.status(200).json({
@@ -109,7 +128,7 @@ const getCandidateById = async (req, res) => {
       return sendError(res, 400, "Invalid candidate ID", null, { received: id });
     }
 
-    const candidate = await Candidate.findById(id);
+    const candidate = await Candidate.findOne(withCompanyFilter(companyIdOf(req), { _id: id }));
 
     if (!candidate) {
       return sendError(res, 404, "Candidate not found");
@@ -144,10 +163,14 @@ const updateCandidate = async (req, res) => {
       return sendError(res, 400, "fullName cannot be empty");
     }
 
-    const candidate = await Candidate.findByIdAndUpdate(id, data, {
-      returnDocument: "after",
-      runValidators: true,
-    });
+    const candidate = await Candidate.findOneAndUpdate(
+      withCompanyFilter(companyIdOf(req), { _id: id }),
+      data,
+      {
+        returnDocument: "after",
+        runValidators: true,
+      }
+    );
 
     if (!candidate) {
       return sendError(res, 404, "Candidate not found");
@@ -178,6 +201,12 @@ const deleteCandidate = async (req, res) => {
       return sendError(res, 400, "Invalid candidate ID", null, { received: id });
     }
 
+    const existing = await Candidate.findOne(withCompanyFilter(companyIdOf(req), { _id: id })).select("_id").lean();
+
+    if (!existing) {
+      return sendError(res, 404, "Candidate not found");
+    }
+
     const runs = await BgvRun.countDocuments({ candidate: id });
 
     if (runs > 0) {
@@ -190,7 +219,7 @@ const deleteCandidate = async (req, res) => {
       );
     }
 
-    const candidate = await Candidate.findByIdAndDelete(id);
+    const candidate = await Candidate.findOneAndDelete(withCompanyFilter(companyIdOf(req), { _id: id }));
 
     if (!candidate) {
       return sendError(res, 404, "Candidate not found");
@@ -207,10 +236,83 @@ const deleteCandidate = async (req, res) => {
   }
 };
 
+// ==========================================
+// MANUAL REVIEWER OVERRIDE
+// POST /api/candidates/:id/review
+// ==========================================
+const reviewCandidate = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidId(id)) {
+      return sendError(res, 400, "Invalid candidate ID", null, { received: id });
+    }
+    const { applyReviewerOverride } = require("../services/reviewerOverride.service");
+    const action = req.body?.action || req.body?.decision;
+    const note = req.body?.note ?? req.body?.notes ?? req.body?.reason;
+    const result = await applyReviewerOverride({
+      candidateId: id,
+      bgvRunId: req.body?.bgvRunId || null,
+      action,
+      note,
+      user: req.user,
+      companyId: companyIdOf(req),
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Reviewer decision recorded",
+      data: result,
+    });
+  } catch (error) {
+    if (error?.statusCode) {
+      return sendError(res, error.statusCode, error.message);
+    }
+    console.error("Review candidate error:", error);
+    return sendError(res, 500, "Failed to record reviewer decision", error);
+  }
+};
+
+// ==========================================
+// PUSH VERIFICATION STATUS TO GOOGLE SHEETS
+// POST /api/candidates/:id/push-sheet
+// ==========================================
+const pushCandidateToSheet = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidId(id)) {
+      return sendError(res, 400, "Invalid candidate ID", null, { received: id });
+    }
+    const existing = await Candidate.findOne(withCompanyFilter(companyIdOf(req), { _id: id })).select("_id").lean();
+    if (!existing) {
+      return sendError(res, 404, "Candidate not found");
+    }
+    const { pushCandidateStatusToSheet } = require("../services/sheetWriteBack.service");
+    const data = await pushCandidateStatusToSheet({
+      candidateId: id,
+      bgvRunId: req.body?.bgvRunId || null,
+      targetTab: req.body?.tab || null,
+      companyId: companyIdOf(req),
+      user: req.user,
+    });
+    return res.status(200).json({
+      success: true,
+      message: `Status pushed to Google Sheet tab "${data.tab}"`,
+      data,
+    });
+  } catch (error) {
+    if (error?.statusCode) {
+      return sendError(res, error.statusCode, error.message);
+    }
+    console.error("Push candidate to sheet error:", error);
+    return sendError(res, 500, "Failed to push status to Google Sheet", error);
+  }
+};
+
 module.exports = {
   createCandidate,
   getAllCandidates,
   getCandidateById,
   updateCandidate,
   deleteCandidate,
+  reviewCandidate,
+  pushCandidateToSheet,
 };

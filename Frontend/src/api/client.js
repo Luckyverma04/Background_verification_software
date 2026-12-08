@@ -7,6 +7,8 @@ export const api = axios.create({
 
 // ---- Login token (JWT). Sent as "Authorization: Bearer <token>" on every request.
 const TOKEN_KEY = "bgv.token";
+const COMPANIES_KEY = "bgv.recentCompanies";
+
 export const getToken = () => {
   try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
 };
@@ -16,6 +18,21 @@ export const setToken = (token) => {
     else localStorage.removeItem(TOKEN_KEY);
   } catch { /* storage unavailable */ }
 };
+export const getRecentCompanies = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COMPANIES_KEY) || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch { return []; }
+};
+export const rememberCompany = (companyId) => {
+  const cid = String(companyId || "").trim().toUpperCase();
+  if (!cid) return;
+  try {
+    const next = [cid, ...getRecentCompanies().filter((c) => c !== cid)].slice(0, 8);
+    localStorage.setItem(COMPANIES_KEY, JSON.stringify(next));
+  } catch { /* storage unavailable */ }
+};
+
 api.interceptors.request.use((config) => {
   const token = getToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -29,7 +46,7 @@ api.interceptors.response.use(
   (r) => r,
   (e) => {
     const url = e?.config?.url || "";
-    if (e?.response?.status === 401 && !url.includes("/auth/login")) {
+    if (e?.response?.status === 401 && !url.includes("/auth/login") && !url.includes("/auth/signup")) {
       setToken("");
       onUnauthorized();
     }
@@ -44,10 +61,15 @@ export const errMsg = (e) =>
   e?.message ||
   "Something went wrong";
 
-// ---- Auth + users
-export const login = (email, password) =>
-  api.post("/auth/login", { email, password }).then((r) => r.data.data);
+// ---- Auth + users + company switching
+export const login = (email, password, companyId) =>
+  api.post("/auth/login", { email, password, ...(companyId ? { companyId } : {}) }).then((r) => r.data.data);
+export const signup = (body) =>
+  api.post("/auth/signup", body).then((r) => r.data.data);
 export const getMe = () => api.get("/auth/me").then((r) => r.data.data);
+export const getCompanies = () => api.get("/auth/companies").then((r) => r.data.data);
+export const switchCompany = (companyId) =>
+  api.post("/auth/switch-company", { companyId }).then((r) => r.data.data);
 export const changePassword = (currentPassword, newPassword) =>
   api.post("/auth/change-password", { currentPassword, newPassword }).then((r) => r.data.data);
 export const getUsers = () => api.get("/users").then((r) => r.data.data);
@@ -62,7 +84,7 @@ export const getStats = (days = 14) => {
   return api.get("/stats", { params: { days, tz } }).then((r) => r.data.data);
 };
 
-// ---- Candidates
+// ---- Candidates + manual reviewer override + sheet write-back
 export const getCandidates = async (params = {}) => {
   const rows = [];
   let page = 1;
@@ -77,7 +99,15 @@ export const getCandidates = async (params = {}) => {
 };
 export const getCandidate = (id) => api.get(`/candidates/${id}`).then((r) => r.data.data);
 export const createCandidate = (body) => api.post("/candidates", body).then((r) => r.data.data);
+export const updateCandidate = (id, body) => api.patch(`/candidates/${id}`, body).then((r) => r.data.data);
 export const deleteCandidate = (id) => api.delete(`/candidates/${id}`);
+export const reviewCandidate = (id, body) =>
+  api.post(`/candidates/${id}/review`, body).then((r) => r.data.data);
+export const pushCandidateToSheet = (id, body = {}) =>
+  api.post(`/candidates/${id}/push-sheet`, body).then((r) => r.data);
+export const getCandidateLogs = (id) =>
+  api.get(`/verification-logs/candidate/${id}`).then((r) => r.data.data);
+
 // Uploads a photo (multipart field "image") to Cloudinary via the backend
 export const uploadCandidateImage = (file) => {
   const form = new FormData();
@@ -90,17 +120,18 @@ export const getRuns = () => api.get("/bgv-runs").then((r) => r.data.data);
 export const getRun = (id) => api.get(`/bgv-runs/${id}`).then((r) => r.data.data);
 export const createRun = (candidateId) =>
   api.post("/bgv-runs", { candidateId }).then((r) => r.data.data);
-// search + match can take a while (external search APIs)
 export const searchRun = (id) =>
   api.post(`/bgv-runs/${id}/search`, {}, { timeout: 5 * 60 * 1000 }).then((r) => r.data.data);
-// Re-parse stored results with the current parser and re-score them.
-// No new web search, no provider cost; reviewer decisions are kept.
 export const recheckRun = async (id) => {
   await api.post(`/bgv-runs/${id}/renormalize`, {}, { timeout: 5 * 60 * 1000 });
   return api.post(`/bgv-runs/${id}/match`, {}, { timeout: 5 * 60 * 1000 }).then((r) => r.data.data);
 };
 export const matchRun = (id) =>
   api.post(`/bgv-runs/${id}/match`, {}, { timeout: 5 * 60 * 1000 }).then((r) => r.data.data);
+export const reviewBgvRun = (id, body) =>
+  api.post(`/bgv-runs/${id}/review`, body).then((r) => r.data.data);
+export const pushRunToSheet = (id, body = {}) =>
+  api.post(`/bgv-runs/${id}/push-sheet`, body).then((r) => r.data);
 
 // ---- Matches (human review)
 export const getRelevantMatches = (runId, limit = 15, { view = "shortlist", page = 1 } = {}) =>
@@ -117,8 +148,6 @@ export const getPlatformMatches = (runId, platform, { view = "shortlist", page =
 // ---- Permanent verified identities + manual "Add profile"
 export const getKnownProfiles = (runId) =>
   api.get(`/bgv-runs/${runId}/known-profiles`).then((r) => r.data.data);
-// Resolves { ok, status, data, duplicate?, existing?, message }. A duplicate (409)
-// is an expected answer, not an exception, so the UI can offer to open it.
 export const addProfile = async (runId, body) => {
   try {
     const r = await api.post(`/bgv-runs/${runId}/profiles`, body);
@@ -132,11 +161,10 @@ export const addProfile = async (runId, body) => {
 export const revokeVerifiedIdentity = (id, reason) =>
   api.post(`/verified-identities/${id}/revoke`, { reason }).then((r) => r.data.data);
 
-export const updateCandidate = (id, body) => api.patch(`/candidates/${id}`, body).then((r) => r.data.data);
-
-// ---- Google Sheet import (review -> confirm -> sequential search)
+// ---- Google Sheet import + sync audit log + post-import verification queue
 export const getSheetStatus = () => api.get("/sheet-import/status").then((r) => r.data.data);
-export const syncSheet = () => api.post("/sheet-import/sync", {}, { timeout: 2 * 60 * 1000 }).then((r) => r.data.data);
+export const syncSheet = (body = {}) =>
+  api.post("/sheet-import/sync", body, { timeout: 2 * 60 * 1000 }).then((r) => r.data.data);
 export const getSheetItems = async () => {
   const rows = [];
   let page = 1;
@@ -149,6 +177,12 @@ export const getSheetItems = async () => {
   } while (batch.length === 500);
   return rows;
 };
+export const getSheetSyncLogs = (page = 1, limit = 15) =>
+  api.get("/sheet-import/sync-logs", { params: { page, limit } }).then((r) => r.data.data);
+export const getVerificationJobs = (limit = 100) =>
+  api.get("/sheet-import/jobs", { params: { limit } }).then((r) => r.data.data);
+export const retryVerificationJobs = (jobIds = null) =>
+  api.post("/sheet-import/jobs/retry", jobIds ? { jobIds } : {}).then((r) => r.data.data);
 export const confirmSheetCandidates = (candidateIds, acknowledgeIncomplete = false) =>
   api.post("/sheet-import/confirm", { candidateIds, acknowledgeIncomplete }).then((r) => r.data.data);
 export const unconfirmSheetCandidates = (candidateIds) =>

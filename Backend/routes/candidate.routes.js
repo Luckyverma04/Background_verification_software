@@ -6,6 +6,8 @@ const {
   getCandidateById,
   updateCandidate,
   deleteCandidate,
+  reviewCandidate,
+  pushCandidateToSheet,
 } = require("../controllers/candidate.controller");
 
 const { requireRole } = require("../middleware/auth.middleware");
@@ -23,6 +25,12 @@ router.get("/:id", getCandidateById);
 
 // UPDATE
 router.patch("/:id", updateCandidate);
+
+// MANUAL REVIEWER OVERRIDE
+router.post("/:id/review", reviewCandidate);
+
+// PUSH STATUS TO GOOGLE SHEETS
+router.post("/:id/push-sheet", pushCandidateToSheet);
 
 // DELETE
 router.delete("/:id", requireRole("ADMIN"), deleteCandidate);

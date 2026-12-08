@@ -1,15 +1,26 @@
 const mongoose = require("mongoose");
+const { DEFAULT_COMPANY_ID, normalizeCompanyId } = require("../utils/company");
 
 /**
  * Bookkeeping for the Google Sheet import: which sheet row became which
  * candidate, and where that candidate stands in the review -> search flow.
  *
- * The unique {sheetId, rowKey} index is what makes repeated, retried, parallel
- * or restarted syncs safe: the same source row can never create two candidates.
+ * The unique {companyId, sheetId, rowKey} index is what makes repeated, retried,
+ * parallel or restarted syncs safe: the same source row can never create two
+ * candidates within a company workspace.
  * rowKey is the sheet's stable "Job ID" (falls back to email / phone / name).
  */
 const sheetImportRowSchema = new mongoose.Schema(
   {
+    companyId: {
+      type: String,
+      required: true,
+      trim: true,
+      uppercase: true,
+      default: DEFAULT_COMPANY_ID,
+      set: (v) => normalizeCompanyId(v, { fallbackDefault: true }),
+      index: true,
+    },
     sheetId: { type: String, required: true },
     tab: String,
     rowKey: { type: String, required: true },
@@ -58,7 +69,8 @@ const sheetImportRowSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-sheetImportRowSchema.index({ sheetId: 1, rowKey: 1 }, { unique: true });
+sheetImportRowSchema.index({ companyId: 1, sheetId: 1, rowKey: 1 }, { unique: true });
+sheetImportRowSchema.index({ companyId: 1, searchStatus: 1, queuedAt: 1 });
 sheetImportRowSchema.index({ searchStatus: 1, queuedAt: 1 });
 sheetImportRowSchema.index({ candidate: 1 });
 

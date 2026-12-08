@@ -1,84 +1,130 @@
 /* ============ Design tokens ============ */
-:root {
-  --bg: #f6f7fb;
-  --bg-soft: #eef0f7;
-  --card: #ffffff;
-  --card-2: #fafbfe;
-  --ink: #0f1222;
-  --ink-2: #353a52;
-  --muted: #6a7089;
-  --line: #e5e8f1;
-  --line-2: #d6dae7;
+:root,
+:root[data-theme="light"] {
+  --bg: #F4F7FF;
+  --bg-gradient: radial-gradient(circle at 12% 10%, rgba(199, 210, 254, 0.55), transparent 52%), radial-gradient(circle at 88% 90%, rgba(186, 230, 253, 0.55), transparent 52%), linear-gradient(135deg, #EEF2FF 0%, #E0F2FE 100%);
+  --bg-soft: #F1F5F9;
+  --card: #FFFFFF;
+  --card-2: #F8FAFC;
+  --ink: #0F172A;
+  --ink-2: #334155;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --line-2: #CBD5E1;
 
-  --brand: #5046e5;
-  --brand-2: #7c5cff;
-  --brand-ink: #ffffff;
-  --brand-soft: #eeedff;
-  --brand-ring: rgba(80, 70, 229, 0.22);
+  --brand: #4F46E5;
+  --brand-2: #2563EB;
+  --brand-ink: #FFFFFF;
+  --brand-soft: #EEF2FF;
+  --brand-ring: rgba(79, 70, 229, 0.22);
 
-  --side: #0d0f1f;
-  --side-2: #161936;
-  --side-ink: #b7bad6;
+  --side: #0F172A;
+  --side-2: #1E293B;
+  --side-ink: #CBD5E1;
+  --side-border: #1E293B;
 
-  --green: #0f7a55;  --green-bg: #e2f6ee;
-  --red: #c4372b;    --red-bg: #fde8e5;
-  --amber: #96620a;  --amber-bg: #fdf1d6;
-  --blue: #2457c5;   --blue-bg: #e4edfd;
-  --violet: #6b3fd6; --violet-bg: #efe8ff;
-  --gray: #59607a;   --gray-bg: #eef0f6;
+  --green: #047857;  --green-bg: #D1FAE5;
+  --red: #B91C1C;    --red-bg: #FEE2E2;
+  --amber: #B45309;  --amber-bg: #FEF3C7;
+  --blue: #2563EB;   --blue-bg: #DBEAFE;
+  --violet: #4F46E5; --violet-bg: #E0E7FF;
+  --gray: #475569;   --gray-bg: #F1F5F9;
 
-  /* charts (validated: lightness band, CVD separation, contrast) */
-  --chart-1: #5046e5;
-  --chart-ok: #0f7a55;
-  --chart-bad: #c4372b;
-  --chart-grid: #e9ebf2;
+  /* charts */
+  --chart-1: #4F46E5;
+  --chart-ok: #059669;
+  --chart-bad: #DC2626;
+  --chart-grid: #E2E8F0;
 
   --radius: 14px;
   --radius-sm: 10px;
-  --shadow-sm: 0 1px 2px rgba(16, 20, 45, 0.05);
-  --shadow: 0 1px 2px rgba(16, 20, 45, 0.04), 0 6px 20px -8px rgba(16, 20, 45, 0.10);
-  --shadow-lg: 0 24px 60px -20px rgba(16, 20, 45, 0.30);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px -10px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 24px 60px -20px rgba(15, 23, 42, 0.25);
 
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-feature-settings: "cv11", "ss01";
   color-scheme: light;
 }
 
+:root[data-theme="dark"] {
+  --bg: #0B1120;
+  --bg-gradient: radial-gradient(circle at 14% 12%, rgba(99, 102, 241, 0.22), transparent 50%), radial-gradient(circle at 86% 88%, rgba(56, 189, 248, 0.16), transparent 50%), linear-gradient(135deg, #0B1120 0%, #15193B 100%);
+  --bg-soft: #111827;
+  --card: #111827;
+  --card-2: #1E293B;
+  --ink: #F8FAFC;
+  --ink-2: #CBD5E1;
+  --muted: #94A3B8;
+  --line: #334155;
+  --line-2: #475569;
+
+  --brand: #6366F1;
+  --brand-2: #38BDF8;
+  --brand-ink: #FFFFFF;
+  --brand-soft: rgba(99, 102, 241, 0.18);
+  --brand-ring: rgba(99, 102, 241, 0.36);
+
+  --side: #0B1120;
+  --side-2: #111827;
+  --side-ink: #CBD5E1;
+  --side-border: #1E293B;
+
+  --green: #34D399;  --green-bg: rgba(16, 185, 129, 0.16);
+  --red: #FCA5A5;    --red-bg: rgba(239, 68, 68, 0.16);
+  --amber: #FBBF24;  --amber-bg: rgba(245, 158, 11, 0.16);
+  --blue: #38BDF8;   --blue-bg: rgba(56, 189, 248, 0.16);
+  --violet: #A5B4FC; --violet-bg: rgba(99, 102, 241, 0.18);
+  --gray: #CBD5E1;   --gray-bg: #1E293B;
+
+  --chart-1: #6366F1;
+  --chart-ok: #10B981;
+  --chart-bad: #F87171;
+  --chart-grid: #1E293B;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b0d1a;
-    --bg-soft: #12152a;
-    --card: #141731;
-    --card-2: #181c3a;
-    --ink: #eceefa;
-    --ink-2: #c7cae0;
-    --muted: #9196b4;
-    --line: #262a4b;
-    --line-2: #323760;
+    --bg: #0B1120;
+    --bg-gradient: radial-gradient(circle at 14% 12%, rgba(99, 102, 241, 0.22), transparent 50%), radial-gradient(circle at 86% 88%, rgba(56, 189, 248, 0.16), transparent 50%), linear-gradient(135deg, #0B1120 0%, #15193B 100%);
+    --bg-soft: #111827;
+    --card: #111827;
+    --card-2: #1E293B;
+    --ink: #F8FAFC;
+    --ink-2: #CBD5E1;
+    --muted: #94A3B8;
+    --line: #334155;
+    --line-2: #475569;
 
-    --brand: #7c74ff;
-    --brand-2: #a08bff;
-    --brand-soft: #232458;
-    --brand-ring: rgba(124, 116, 255, 0.35);
+    --brand: #6366F1;
+    --brand-2: #38BDF8;
+    --brand-soft: rgba(99, 102, 241, 0.18);
+    --brand-ring: rgba(99, 102, 241, 0.36);
 
-    --side: #080a16;
-    --side-2: #14173a;
-    --side-ink: #a4a8c8;
+    --side: #0B1120;
+    --side-2: #111827;
+    --side-ink: #CBD5E1;
+    --side-border: #1E293B;
 
-    --green: #4fd3a1;  --green-bg: #10342a;
-    --red: #ff8d80;    --red-bg: #3c1a1a;
-    --amber: #f2c45a;  --amber-bg: #372c0f;
-    --blue: #8fb5ff;   --blue-bg: #162a52;
-    --violet: #c2a8ff; --violet-bg: #2b1f55;
-    --gray: #b0b5cf;   --gray-bg: #22264a;
+    --green: #34D399;  --green-bg: rgba(16, 185, 129, 0.16);
+    --red: #FCA5A5;    --red-bg: rgba(239, 68, 68, 0.16);
+    --amber: #FBBF24;  --amber-bg: rgba(245, 158, 11, 0.16);
+    --blue: #38BDF8;   --blue-bg: rgba(56, 189, 248, 0.16);
+    --violet: #A5B4FC; --violet-bg: rgba(99, 102, 241, 0.18);
+    --gray: #CBD5E1;   --gray-bg: #1E293B;
 
-    --chart-1: #7c74ff;
-    --chart-ok: #1f9d6d;
-    --chart-bad: #ec5a4a;
-    --chart-grid: #23274a;
+    --chart-1: #6366F1;
+    --chart-ok: #10B981;
+    --chart-bad: #F87171;
+    --chart-grid: #1E293B;
 
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -10px rgba(0, 0, 0, 0.5);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px -10px rgba(0, 0, 0, 0.55);
     color-scheme: dark;
   }
 }
@@ -88,7 +134,8 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--bg-gradient, var(--bg));
+  background-attachment: fixed;
   color: var(--ink);
   font-size: 14px;
   line-height: 1.55;

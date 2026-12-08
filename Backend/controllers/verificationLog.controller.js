@@ -3,8 +3,10 @@ const mongoose = require("mongoose");
 const {
   createVerificationLog,
   getVerificationLogsByRun,
+  getVerificationLogsByCandidate,
   getVerificationLogById,
 } = require("../services/verificationLog.service");
+const { companyIdOf } = require("../utils/company");
 
 // ==========================================
 // CREATE VERIFICATION LOG
@@ -24,13 +26,14 @@ const createLog = async (req, res) => {
     } = req.body;
 
     const log = await createVerificationLog({
+      companyId: companyIdOf(req),
       bgvRun,
       candidate,
       action,
       previousStatus,
       newStatus,
       description,
-      performedBy,
+      performedBy: req.user?._id || performedBy,
       metadata,
     });
 
@@ -65,7 +68,7 @@ const getLogsByRun = async (req, res) => {
       });
     }
 
-    const logs = await getVerificationLogsByRun(bgvRunId);
+    const logs = await getVerificationLogsByRun(bgvRunId, companyIdOf(req));
 
     return res.status(200).json({
       success: true,
@@ -74,6 +77,39 @@ const getLogsByRun = async (req, res) => {
     });
   } catch (error) {
     console.error("Get verification logs error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch verification logs",
+      error: error.message,
+    });
+  }
+};
+
+// ==========================================
+// GET LOGS BY CANDIDATE
+// GET /api/verification-logs/candidate/:candidateId
+// ==========================================
+const getLogsByCandidate = async (req, res) => {
+  try {
+    const { candidateId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(candidateId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid candidate ID",
+      });
+    }
+
+    const logs = await getVerificationLogsByCandidate(candidateId, companyIdOf(req));
+
+    return res.status(200).json({
+      success: true,
+      count: logs.length,
+      data: logs,
+    });
+  } catch (error) {
+    console.error("Get candidate verification logs error:", error);
 
     return res.status(500).json({
       success: false,
@@ -98,7 +134,7 @@ const getLogById = async (req, res) => {
       });
     }
 
-    const log = await getVerificationLogById(id);
+    const log = await getVerificationLogById(id, companyIdOf(req));
 
     if (!log) {
       return res.status(404).json({
@@ -125,5 +161,6 @@ const getLogById = async (req, res) => {
 module.exports = {
   createLog,
   getLogsByRun,
+  getLogsByCandidate,
   getLogById,
 };

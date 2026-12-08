@@ -1,7 +1,17 @@
 const mongoose = require("mongoose");
+const { DEFAULT_COMPANY_ID, normalizeCompanyId } = require("../utils/company");
 
 const bgvRunSchema = new mongoose.Schema(
   {
+    companyId: {
+      type: String,
+      required: true,
+      trim: true,
+      uppercase: true,
+      default: DEFAULT_COMPANY_ID,
+      set: (v) => normalizeCompanyId(v, { fallbackDefault: true }),
+      index: true,
+    },
     documentVerification: mongoose.Schema.Types.Mixed,
     candidate: {
       type: mongoose.Schema.Types.ObjectId,
@@ -88,6 +98,11 @@ const bgvRunSchema = new mongoose.Schema(
     notes: {
       type: String,
       trim: true,
+    },
+
+    reviewerDecision: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
     },
 
     // How complete the external search was (provider calls, errors,

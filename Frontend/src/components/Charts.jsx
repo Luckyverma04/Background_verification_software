@@ -171,6 +171,138 @@ export function HBarList({ rows, series, title, emptyText = "No data yet." }) {
   );
 }
 
+const polar = (cx, cy, r, deg) => {
+  const rad = ((deg - 90) * Math.PI) / 180;
+  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+};
+
+const slicePath = (cx, cy, rOuter, rInner, startDeg, endDeg) => {
+  const sweep = endDeg - startDeg;
+  const large = sweep > 180 ? 1 : 0;
+  const oStart = polar(cx, cy, rOuter, startDeg);
+  const oEnd = polar(cx, cy, rOuter, endDeg);
+  if (rInner <= 0) {
+    return `M${cx},${cy} L${oStart.x},${oStart.y} A${rOuter},${rOuter} 0 ${large} 1 ${oEnd.x},${oEnd.y} Z`;
+  }
+  const iStart = polar(cx, cy, rInner, endDeg);
+  const iEnd = polar(cx, cy, rInner, startDeg);
+  return `M${oStart.x},${oStart.y} A${rOuter},${rOuter} 0 ${large} 1 ${oEnd.x},${oEnd.y} L${iStart.x},${iStart.y} A${rInner},${rInner} 0 ${large} 0 ${iEnd.x},${iEnd.y} Z`;
+};
+
+/**
+ * Circular Matplotlib-inspired Pie or Donut chart.
+ * slices: [{ key: "clear", label: "Clear", value: 12, color: "var(--chart-ok)" }]
+ * variant: "pie" | "donut"
+ */
+export function CircleChart({ slices = [], variant = "pie", title, centerLabel = "Total", emptyText = "No data yet." }) {
+  const [hover, setHover] = useState(null);
+  const nonZero = slices.filter((s) => (Number(s.value) || 0) > 0);
+  const total = nonZero.reduce((acc, s) => acc + Number(s.value), 0);
+
+  if (total === 0) {
+    return <p className="muted small">{emptyText}</p>;
+  }
+
+  const size = 210;
+  const cx = size / 2;
+  const cy = size / 2;
+  const rOuter = 94;
+  const rInner = variant === "donut" ? 56 : 0;
+
+  const computed = nonZero.reduce(
+    (acc, s) => {
+      const val = Number(s.value);
+      const pct = (val / total) * 100;
+      const deg = nonZero.length === 1 ? 359.999 : (val / total) * 360;
+      const startDeg = acc.cursor;
+      const endDeg = startDeg + deg;
+      const midDeg = startDeg + deg / 2;
+      const labelRadius = variant === "donut" ? (rOuter + rInner) / 2 : rOuter * 0.62;
+      const labelPos = polar(cx, cy, labelRadius, midDeg);
+      return {
+        cursor: endDeg,
+        items: [...acc.items, { ...s, value: val, pct, startDeg, endDeg, labelPos }],
+      };
+    },
+    { cursor: 0, items: [] }
+  ).items;
+
+  const activeSlice = hover !== null ? computed[hover] : null;
+
+  return (
+    <div className="circle-chart-wrap">
+      <div className="circle-svg-box">
+        <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={title}>
+          {computed.map((s, idx) => (
+            <g
+              key={s.key}
+              className={`circle-slice ${hover === idx ? "is-hovered" : ""}`}
+              style={{ opacity: hover !== null && hover !== idx ? 0.68 : 1 }}
+              onMouseEnter={() => setHover(idx)}
+              onMouseLeave={() => setHover(null)}
+              onFocus={() => setHover(idx)}
+              onBlur={() => setHover(null)}
+              tabIndex={0}
+              aria-label={`${s.label}: ${s.value} (${s.pct.toFixed(1)}%)`}
+            >
+              <path
+                d={slicePath(cx, cy, rOuter, rInner, s.startDeg, s.endDeg)}
+                fill={s.color}
+                stroke="var(--card)"
+                strokeWidth="2"
+              />
+              {s.pct >= 7 && (
+                <text
+                  x={s.labelPos.x}
+                  y={s.labelPos.y + 4}
+                  textAnchor="middle"
+                  className="circle-pct"
+                >
+                  {Math.round(s.pct)}%
+                </text>
+              )}
+            </g>
+          ))}
+        </svg>
+        {variant === "donut" && (
+          <div className="circle-center">
+            <b>{activeSlice ? activeSlice.value : total}</b>
+            <span>{activeSlice ? activeSlice.label : centerLabel}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="circle-legend">
+        {slices.map((s) => {
+          const val = Number(s.value) || 0;
+          const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+          const activeIdx = computed.findIndex((c) => c.key === s.key);
+          return (
+            <div
+              key={s.key}
+              className={`circle-legend-row ${hover !== null && activeIdx === hover ? "is-hovered" : ""}`}
+              onMouseEnter={() => activeIdx >= 0 && setHover(activeIdx)}
+              onMouseLeave={() => setHover(null)}
+            >
+              <span className="circle-legend-left">
+                <i className="circle-legend-dot" style={{ background: s.color }} />
+                <span>{s.label}</span>
+              </span>
+              <span className="circle-legend-val">{val} ({pct}%)</span>
+            </div>
+          );
+        })}
+      </div>
+
+      <ChartTable
+        title={title}
+        columns={[{ key: "count", label: "Count" }]}
+        rows={slices.map((s) => ({ label: s.label, values: { count: s.value || 0 } }))}
+      />
+    </div>
+  );
+}
+
 // The same numbers as a table, for screen readers.
 function ChartTable({ title, columns, rows }) {
   return (
