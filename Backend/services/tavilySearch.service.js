@@ -6,14 +6,12 @@ const search = async (query, options = {}) => {
   if (!process.env.TAVILY_API_KEY) {
     throw new Error("TAVILY_API_KEY is missing");
   }
-
   const response = await axios.post(
     TAVILY_API_URL,
     {
       api_key: process.env.TAVILY_API_KEY,
 
       query,
-
       search_depth:
         options.searchDepth || "basic",
 
