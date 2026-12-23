@@ -1,4 +1,8 @@
-# BGV Automation — Multi-Tenant Background Verification, Biometric Face Match & Google Sheets Pipeline
+# BGV Automation
+
+**Background verification that helps a human reviewer decide faster.** Add a candidate, and the system reads their ID, matches their face to a selfie, finds their public profiles, scores each match and puts the evidence in front of a reviewer, who makes the final call.
+
+[**Live app ↗**](https://background-verification-software.vercel.app) · [Screenshots](#application-screenshots) · [Quick start](#quick-start) · [API reference](#api-reference--live-payloads)
 
 <p align="left">
   <img alt="Node.js 20+" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white" />
@@ -10,18 +14,20 @@
   <img alt="Google OAuth" src="https://img.shields.io/badge/Google%20Sheets-OAuth%202.0-34A853?logo=googlesheets&logoColor=white" />
 </p>
 
-An end-to-end **human-in-the-loop Background Verification (BGV) platform** engineered with **Node.js + Express 5 + MongoDB**, **React 19 + Vite**, **Python FastAPI** (**YuNet + SFace** biometric face matching on `:8002` & **BGE-M3** semantic re-ranking on `:8001`), and **Google OAuth 2.0 Sheets automation**.
+![BGV Automation dashboard](docs/screenshots/dashboard.png)
 
-Give the system a candidate (manually, via photo/ID upload, or polled automatically from a Google Sheet), and it:
+## What it does
 
-1. **Isolates & deduplicates** records per company (`companyId`) across email, phone, and government ID numbers with immutable sync audit logs (`SheetSyncLog`),
-2. **Processes candidates sequentially (`concurrency = 1`, `#1 → #2 → #3`)** through Tesseract OCR and **YuNet + SFace biometric face verification** (`ID document` vs `selfie`),
-3. **Discovers & scores public profiles** across **30+ platforms** (LinkedIn, GitHub, X, Instagram, Facebook, Stack Overflow, Kaggle, …) using multi-signal evidence + BGE-M3 re-ranking,
-4. **Powers an Admin Data Analysis Dashboard** with a live **6-Stage Footsteps Funnel**, **Pie Chart vs. Donut Chart** distributions, collapsible review panels, Light/Dark two-color mixture themes, reviewer overrides (`APPROVE` / `REJECT` / `NEEDS_REVIEW`), **Google Sheet status write-back**, and **CSV / JSON / PDF** audit exports.
+- **Brings candidates in three ways:** a manual form, a photo or ID upload, or automatic sync from a Google Sheet, with duplicates caught by email, phone and ID number.
+- **Checks identity:** reads ID documents with Tesseract OCR and compares the ID photo with a selfie using a Python face-match service (YuNet + SFace).
+- **Finds public profiles:** searches 30+ platforms (LinkedIn, GitHub, X, Instagram, Stack Overflow, Kaggle and more) and scores each possible match from 0 to 100, with optional BGE-M3 re-ranking.
+- **Keeps a person in charge:** reviewers approve, reject or flag each candidate. Nothing is ever auto-approved.
+- **Reports and audits:** an admin dashboard with a verification funnel and charts, status written back to the Google Sheet, and CSV, JSON and PDF exports.
+- **Supports many companies:** each company's candidates, users and logs are kept separate.
 
-> **Nothing is ever auto-approved.** Scores, OCR text, and biometric face similarity only organize evidence so a human reviewer always makes the final decision.
+**Stack:** Node.js, Express 5, MongoDB (Mongoose), React 19, Vite, Python FastAPI, Google Sheets API (OAuth 2.0), Cloudinary. The backend has unit and integration tests that run against an in-memory MongoDB.
 
-![System Architecture](docs/images/architecture-pipeline.svg)
+![System architecture](docs/images/architecture-pipeline.svg)
 
 ---
 
